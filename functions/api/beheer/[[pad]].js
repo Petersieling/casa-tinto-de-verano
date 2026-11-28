@@ -61,7 +61,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       d.prepare("SELECT * FROM facturen ORDER BY id DESC"),
       d.prepare("SELECT * FROM instellingen"),
       d.prepare("SELECT * FROM gastenboek ORDER BY id DESC"),
-      d.prepare("SELECT boeking_id, token, ingevuld, herinnerd1, herinnerd2 FROM registraties")
+      d.prepare("SELECT boeking_id, token, ingevuld, herinnerd1, herinnerd2, ses_doorgegeven FROM registraties")
     ]);
     const u = new URL(request.url);
     return json({
@@ -82,6 +82,14 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
   if (deel === "registratie" && id && m === "GET") {
     const r = await d.prepare("SELECT gegevens, ingevuld FROM registraties WHERE boeking_id = ?").bind(id).first();
     return json({ ingevuld: r?.ingevuld || null, gegevens: r?.gegevens ? JSON.parse(r.gegevens) : null });
+  }
+
+  // Bijhouden dat de gegevens in SES.Hospedajes zijn gezet (of dat weer ongedaan maken)
+  if (deel === "registratie" && id && actie === "ses" && m === "POST") {
+    const op = b.doorgegeven ? vandaag() : null;
+    const r = await d.prepare("UPDATE registraties SET ses_doorgegeven = ? WHERE boeking_id = ?").bind(op, id).run();
+    if (!r.meta.changes) throw new Melding("Deze boeking heeft geen gastregistratie.");
+    return json({ ok: true, ses_doorgegeven: op });
   }
 
   // ---- Mail aan een gast versturen ----

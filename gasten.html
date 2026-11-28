@@ -234,12 +234,19 @@ section[id] { scroll-margin-top: 5.5rem; }
       veld("plaats", "Woonplaats", inp("plaats", g.plaats, { autocomplete: i ? "off" : "address-level2" })),
       veld("land", "Land", landSel(g.land || (i ? "" : "Nederland")), true));
     var zelfde = i ? h("input", { type: "checkbox", name: "zelfde_adres", checked: g.zelfde_adres !== false && !g.adres }) : null;
+    var docEl = sel(D.keuzes.documenten, "Kies…", g.document);
+    var soort = veld("document", "Soort document", docEl);
+    var nummer = veld("documentnummer", "Documentnummer", inp("documentnummer", g.documentnummer, { autocapitalize: "characters", spellcheck: false }), true);
+    var soporte = veld("soporte", "Supportnummer (número de soporte, staat op de DNI- of NIE-kaart)", inp("soporte", g.soporte, { autocapitalize: "characters", spellcheck: false }), true);
+    var kindUitleg = h("p", { class: "klein breed", style: "margin:0" }, "Heeft dit kind geen eigen paspoort of identiteitskaart? Dan mag je het document leeg laten.");
     function werk() {
       var l = leeftijd(gebEl.value, D.aankomst);
       verw.hidden = !(i > 0 && l != null && l < 18);
+      kindUitleg.hidden = !(i > 0 && l != null && l < 14);
+      soporte.hidden = !(docEl.value === "dni" || docEl.value === "nie");
       if (zelfde) adres.hidden = zelfde.checked;
     }
-    gebEl.addEventListener("input", werk); if (zelfde) zelfde.addEventListener("change", werk);
+    gebEl.addEventListener("input", werk); docEl.addEventListener("change", werk); if (zelfde) zelfde.addEventListener("change", werk);
     var blok = h("fieldset", { class: "gast", style: "min-width:0" },
       h("h2", null, "Gast " + (i + 1), i === 0 ? h("small", null, "hoofdhuurder") : null),
       h("div", { class: "velden" },
@@ -248,8 +255,10 @@ section[id] { scroll-margin-top: 5.5rem; }
         veld("geslacht", "Geslacht", sel(D.keuzes.geslachten, "Kies…", g.geslacht)),
         veld("geboortedatum", "Geboortedatum", gebEl),
         veld("nationaliteit", "Nationaliteit", landSel(g.nationaliteit || (i ? "" : (g.land || "Nederland")))),
-        veld("document", "Soort document", sel(D.keuzes.documenten, "Kies…", g.document)),
-        veld("documentnummer", "Documentnummer", inp("documentnummer", g.documentnummer, { autocapitalize: "characters", spellcheck: false }), true),
+        soort,
+        nummer,
+        soporte,
+        kindUitleg,
         verw,
         i ? h("label", { class: "vink breed" }, zelfde, "Zelfde adres als gast 1") : null,
         adres));

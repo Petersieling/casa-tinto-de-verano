@@ -62,6 +62,7 @@ main { padding-block: 1.75rem 4rem; display: grid; gap: 1.5rem; }
 .kaart .bericht { background: var(--panel); border-radius: .4rem; padding: .6rem .75rem; white-space: pre-wrap; font-size: .95rem; }
 .acties { display: flex; flex-wrap: wrap; gap: .4rem; }
 .klein-tekst { font-size: .875rem; color: var(--muted); }
+.gg-ses { display: flex; align-items: center; justify-content: space-between; gap: .8rem 1rem; flex-wrap: wrap; margin: .2rem 0 1rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: .92rem; }
 .gg { padding: 1.5rem; display: grid; gap: .6rem; } .gg p { margin: 0; } .gg .onder { margin-top: .6rem; } .gg-lijst { display: grid; gap: .75rem; margin-top: .75rem; }
 .gg-gast { border: 1px solid var(--line); border-radius: .5rem; padding: .75rem .9rem; margin-top: .75rem; }
 .gg-gast h3 { font-size: 1.05rem; margin: 0 0 .4rem; }
@@ -458,9 +459,18 @@ const KEUZE = { paspoort: "Paspoort", "id-kaart": "Identiteitskaart", nie: "Spaa
 function regStatus(b) {
   const r = (D.registraties || {})[b.id];
   if (!r) return null;
-  if (r.ingevuld) return h("div", { class: "klein-tekst", style: "color:var(--ok)" }, "✓ Gastgegevens ingevuld");
+  if (r.ses_doorgegeven) return h("div", { class: "klein-tekst", style: "color:var(--ok)" }, `✓ Doorgegeven aan SES op ${datum(r.ses_doorgegeven)}`);
+  if (r.ingevuld) return h("div", { class: "klein-tekst", style: b.aankomst <= D.vandaag ? "color:var(--stop)" : "color:var(--ok)" },
+    b.aankomst <= D.vandaag ? "Gastgegevens ingevuld · nog doorgeven aan SES" : "✓ Gastgegevens ingevuld");
   const h2 = r.herinnerd2 || r.herinnerd1;
   return h("div", { class: "klein-tekst", style: "color:var(--stop)" }, "Gastgegevens nog niet ingevuld" + (h2 ? ` · herinnerd op ${datum(h2)}` : ""));
+}
+async function zetSes(b, doorgegeven) {
+  try {
+    const res = await api(`beheer/registratie/${b.id}/ses`, "POST", { doorgegeven });
+    (D.registraties[b.id] || {}).ses_doorgegeven = res.ses_doorgegeven;
+    $("#dlg").close(); render(); toonGastgegevens(b);
+  } catch (e) { alert(e.message); }
 }
 async function toonGastgegevens(b) {
   const r = (D.registraties || {})[b.id], dlg = $("#dlg");
@@ -469,7 +479,9 @@ async function toonGastgegevens(b) {
   const g = data.gegevens, eerste = g && g.gasten[0];
   const regels = (x, i) => [
     ["Voornaam", x.voornaam], ["Achternaam", x.achternaam], ["Geslacht", KEUZE[x.geslacht]], ["Geboortedatum", alsDatum(x.geboortedatum)],
-    ["Nationaliteit", x.nationaliteit], ["Document", KEUZE[x.document]], ["Documentnummer", x.documentnummer],
+    ["Nationaliteit", x.nationaliteit], ["Document", x.document ? KEUZE[x.document] : "Geen eigen document (kind onder 14)"],
+    x.documentnummer ? ["Documentnummer", x.documentnummer] : null,
+    x.soporte ? ["Supportnummer (soporte)", x.soporte] : null,
     x.verwantschap ? ["Relatie tot gast 1", KEUZE[x.verwantschap]] : null,
     ["Adres", x.zelfde_adres ? `${eerste.adres}, ${eerste.postcode} ${eerste.plaats}, ${eerste.land} (zelfde als gast 1)` : `${x.adres}, ${x.postcode} ${x.plaats}, ${x.land}`]
   ].filter(Boolean);
@@ -480,6 +492,11 @@ async function toonGastgegevens(b) {
     h("p", { class: "uitleg" }, periode(b) + " · " + gezelschap(b)),
     g ? [
       h("p", { class: "uitleg" }, `Ingevuld op ${datum(data.ingevuld.slice(0, 10))}. Neem deze gegevens over in SES.Hospedajes, uiterlijk 24 uur na aankomst.`),
+      h("div", { class: "gg-ses" }, r.ses_doorgegeven
+        ? [h("span", { style: "color:var(--ok)" }, `✓ Doorgegeven aan SES op ${datum(r.ses_doorgegeven)}`),
+           h("button", { type: "button", class: "licht klein", onclick: () => zetSes(b, false) }, "Ongedaan maken")]
+        : [h("span", null, "Staan de gegevens in SES.Hospedajes? Klik dan hier, dan krijg je geen herinnering meer."),
+           h("button", { type: "button", class: "klein", onclick: () => zetSes(b, true) }, "Doorgegeven aan SES")]),
       h("div", { class: "gg-lijst" }, g.gasten.map((x, i) => h("div", { class: "gg-gast" }, h("h3", null, `Gast ${i + 1}`, i === 0 ? " (hoofdhuurder)" : ""),
         h("dl", null, regels(x, i).flatMap(([k, v]) => [h("dt", null, k), h("dd", null, v)]))))),
       h("div", { class: "gg-gast" }, h("h3", null, "Contact en betaling"), h("dl", null, h("dt", null, "Telefoon"), h("dd", null, g.telefoon), h("dt", null, "E-mail"), h("dd", null, b.email || ""), h("dt", null, "Betaalwijze"), h("dd", null, "Overboeking")))

@@ -1,7 +1,7 @@
 // Gastregistratie: de gegevens van alle gasten die de Spaanse wet vraagt (SES.Hospedajes).
 // Elke bevestigde boeking krijgt een persoonlijke link; de gast vult daar de gegevens in.
 // Niet ingevuld? Dan volgt vanzelf een herinnering. Na de bewaartermijn worden de gegevens gewist.
-import { vandaag } from "./lib.js";
+import { vandaag, stuurMelding } from "./lib.js";
 import { maakGastmail } from "./gastmail.js";
 
 export const SITE = "https://www.casatintodeverano.com";
@@ -53,7 +53,7 @@ export function leesGasten(invoer, boeking) {
     const r = {
       voornaam: tk(g.voornaam, 60), achternaam: tk(g.achternaam, 80), geslacht: uit(GESLACHTEN, g.geslacht),
       geboortedatum: tk(g.geboortedatum, 10), nationaliteit: tk(g.nationaliteit, 40),
-      document: uit(DOCUMENTEN, g.document), documentnummer: tk(g.documentnummer, 30).toUpperCase(),
+      document: uit(DOCUMENTEN, g.document), documentnummer: tk(g.documentnummer, 30).toUpperCase(), soporte: tk(g.soporte, 20).toUpperCase(),
       zelfde_adres: i > 0 && !!g.zelfde_adres,
       adres: tk(g.adres, 120), postcode: tk(g.postcode, 15), plaats: tk(g.plaats, 60), land: tk(g.land, 40),
       verwantschap: uit(VERWANTSCHAP, g.verwantschap)
@@ -62,8 +62,13 @@ export function leesGasten(invoer, boeking) {
     if (!r.geslacht) throw new Invoerfout(`Kies het geslacht van ${nr}.`);
     if (!isDatum(r.geboortedatum) || r.geboortedatum > vandaag() || r.geboortedatum < "1900-01-01") throw new Invoerfout(`Vul een geldige geboortedatum in voor ${nr}.`);
     if (r.nationaliteit.length < 2) throw new Invoerfout(`Kies de nationaliteit van ${nr}.`);
-    if (!r.document || r.documentnummer.length < 4) throw new Invoerfout(`Vul het soort document en het documentnummer van ${nr} in.`);
     const leeftijd = leeftijdOp(r.geboortedatum, boeking.aankomst);
+    // Kinderen onder de 14 hebben niet altijd een eigen document: dan mag het leeg blijven.
+    if (leeftijd < 14 && !r.documentnummer) r.document = "";
+    else if (!r.document || r.documentnummer.length < 4) throw new Invoerfout(`Vul het soort document en het documentnummer van ${nr} in.`);
+    // Bij een Spaanse DNI of NIE vraagt SES ook het supportnummer (número de soporte) van de kaart.
+    if (r.document === "dni" || r.document === "nie") { if (r.soporte.length < 5) throw new Invoerfout(`Vul het supportnummer (número de soporte) van ${nr} in. Dat staat op de DNI- of NIE-kaart.`); }
+    else r.soporte = "";
     if (i === 0 && leeftijd < 18) throw new Invoerfout("Gast 1 is de hoofdhuurder en moet 18 jaar of ouder zijn.");
     if (leeftijd < 18 && !r.verwantschap) throw new Invoerfout(`Kies wat ${nr} is van gast 1 (bijvoorbeeld kind of kleinkind).`);
     if (leeftijd >= 18) r.verwantschap = "";
@@ -119,6 +124,21 @@ export async function dagelijks(env, d) {
     ]);
 
     if (!env.RESEND_API_KEY || !env.MAIL_VAN) return;
+
+    // Herinnering aan de eigenaar: gegevens binnen 24 uur na aankomst in SES.Hospedajes zetten.
+    const gisteren = new Date(Date.parse(dag + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
+    const ses = await d.prepare(
+      "SELECT b.id, b.naam, b.aankomst, r.ingevuld FROM boekingen b JOIN registraties r ON r.boeking_id = b.id " +
+      "WHERE b.status = 'bevestigd' AND b.aankomst BETWEEN ? AND ? AND r.ses_doorgegeven IS NULL AND r.ses_herinnerd IS NULL"
+    ).bind(gisteren, dag).all();
+    for (const b of ses.results) {
+      const tekst = `Vandaag of gisteren is ${b.naam || "een gast"} aangekomen (${nlDatum(b.aankomst)}).\n\n` +
+        (b.ingevuld ? "De gastgegevens zijn ingevuld. Zet ze binnen 24 uur na aankomst in SES.Hospedajes. In het beheer vind je ze bij Boekingen, knop Gastgegevens. Klik daarna op \"Doorgegeven aan SES\"."
+                    : "Let op: de gast heeft de gastgegevens nog niet ingevuld. Vraag ze bij aankomst na, bijvoorbeeld via de contactpersoon, en zet ze binnen 24 uur in SES.Hospedajes.");
+      await d.prepare("UPDATE registraties SET ses_herinnerd = ? WHERE boeking_id = ?").bind(dag, b.id).run();
+      await stuurMelding(env, `SES.Hospedajes: gegevens doorgeven voor ${b.naam || "gast"}`, tekst, tekst);
+    }
+
     const { results } = await d.prepare(
       "SELECT b.id, b.naam, b.email, b.aankomst, b.taal, r.token, r.aangemaakt, r.herinnerd1, r.herinnerd2 FROM boekingen b JOIN registraties r ON r.boeking_id = b.id " +
       "WHERE b.status = 'bevestigd' AND b.aankomst > ? AND r.ingevuld IS NULL AND b.email != ''"

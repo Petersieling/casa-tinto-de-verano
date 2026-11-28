@@ -86,6 +86,7 @@ KERN = r'''/* Taalkeuze voor de website: Nederlands en Engels.
     [/^Vul het soort document en het documentnummer van gast (\d+) in\.$/, "Please enter the document type and document number of guest $1."],
     [/^Kies wat gast (\d+) is van gast 1 \(bijvoorbeeld kind of kleinkind\)\.$/, "Please choose how guest $1 is related to guest 1 (for example child or grandchild)."],
     [/^Vul het woonadres van gast (\d+) in\.$/, "Please enter the home address of guest $1."],
+    [/^Vul het supportnummer \(número de soporte\) van gast (\d+) in\. Dat staat op de DNI- of NIE-kaart\.$/, "Please enter the support number (número de soporte) of guest $1. It is shown on the DNI or NIE card."],
     [/^Vul de gegevens van alle (\d+) gasten in\.$/, "Please enter the details of all $1 guests."],
     [/^Fijn dat je komt! De Spaanse wet verplicht ons de gegevens van iedereen die in het penthouse verblijft door te geven aan de overheid\. Vul ze hieronder in voor alle (\d+) gasten, uiterlijk (\d+) dagen voor aankomst\.$/,
       "We are glad you are coming! Spanish law requires us to report the details of everyone staying in the penthouse to the authorities. Please fill them in below for all $1 guests, no later than $2 days before arrival."],
