@@ -357,6 +357,52 @@ section[id] { scroll-margin-top: 5.5rem; }
 .cam { vertical-align: -4px; margin-right: .45rem; color: var(--gold); }
 .voet .cam { color: #E0B45C; }
 
+/* Overal dezelfde strakke hoeken als in de kop */
+.prijsblok .cta, .berichtvak button { border-radius: 2px; letter-spacing: .03em; }
+.vak, .fotoraster img, .berichtvak input, .berichtvak textarea, .berichtvak .melding { border-radius: 3px; }
+/* ---- Kop van de homepage: licht, met de zwembadfoto in een lijst en het filmpje klein ervoor ---- */
+.hero-licht { position: relative; background: var(--paper); overflow: hidden; isolation: isolate; border-bottom: 1px solid var(--line); }
+.hero-licht::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 40%; background: #F3E8D6; z-index: -1; }
+.hero-licht .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; column-gap: clamp(3rem, 7vw, 6rem); padding-block: clamp(3rem, 6vw, 5rem); }
+.hero-licht .eyebrow { display: flex; align-items: center; gap: .8rem; margin: 0; color: var(--gold-text); letter-spacing: .24em; }
+.hero-licht .eyebrow::before { content: ""; width: 2.2rem; height: 1px; background: var(--gold); }
+.hero-licht h1 { margin: 1rem 0 0; font-weight: 400; letter-spacing: -.01em; font-size: clamp(2.9rem, 5vw, 4.3rem); line-height: 1.03; color: var(--ink); }
+.hero-licht h1 .script { color: var(--gold-text); }
+.hero-licht .lead { margin: 1.2rem 0 0; color: var(--muted); max-width: 30rem; line-height: 1.55; }
+.hero-licht .facts { display: flex; flex-wrap: nowrap; gap: 0; margin: 1.6rem 0 0; padding: 0; border: 0; list-style: none; }
+.hero-licht .facts li { display: flex; flex-direction: row; align-items: baseline; gap: .4rem; padding: 0 1.3rem; border-left: 1px solid var(--gold); white-space: nowrap; }
+.hero-licht .facts li:first-child { padding-left: 0; border-left: 0; }
+.hero-licht .facts b { font-family: var(--display); font-size: 1.35rem; font-weight: 500; line-height: 1.1; color: var(--ink); }
+.hero-licht .facts span { font-size: .88rem; color: var(--muted); }
+.hero-knoppen { display: flex; align-items: center; gap: .9rem 1.6rem; margin-top: 1.8rem; }
+.hero-knoppen .cta { margin: 0; background: var(--ink); color: var(--paper); border-radius: 2px; letter-spacing: .03em; white-space: nowrap; }
+.hero-knoppen .cta:hover { background: var(--gold-text); }
+.hero-link { white-space: nowrap; color: var(--ink); text-decoration: none; font-weight: 500; border-bottom: 1px solid var(--gold); padding-bottom: .15rem; }
+.hero-link:hover { color: var(--gold-text); }
+.hero-beeld { position: relative; width: min(100%, 27rem); justify-self: center; isolation: isolate; }
+.hero-beeld .zon { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 60% 50%; border-radius: 2px; box-shadow: 0 60px 90px -55px rgba(43, 26, 16, .7); }
+.hero-beeld::after { content: ""; position: absolute; inset: 1.2rem -1.2rem -1.2rem 1.2rem; border: 1px solid var(--gold); z-index: -1; pointer-events: none; }
+.hero-mini { position: absolute; left: -2.6rem; bottom: 2.2rem; width: 34%; padding: .35rem; background: var(--paper); border-radius: 2px; box-shadow: 0 30px 50px -25px rgba(43, 26, 16, .6); }
+.hero-mini .hero-film { display: block; width: 100%; aspect-ratio: 3 / 4.2; object-fit: cover; border-radius: 1px; }
+.hero-mini .film-knop { width: 1.8rem; height: 1.8rem; right: .7rem; bottom: .7rem; font-size: .6rem; }
+@media (max-width: 40rem) {
+  .hero-licht::before { display: none; }
+  .hero-licht .wrap { grid-template-columns: 1fr; padding-block: 1.2rem 2.4rem; }
+  .hero-beeld { order: -1; width: auto; justify-self: stretch; margin: 0 1rem 2rem 0; }
+  .hero-beeld .zon { aspect-ratio: 4 / 3.3; }
+  .hero-beeld::after { inset: .7rem -.7rem -.7rem .7rem; }
+  .hero-mini { left: auto; right: -.4rem; bottom: -1.2rem; width: 27%; padding: .25rem; }
+  .hero-mini .film-knop { width: 1.5rem; height: 1.5rem; right: .4rem; bottom: .4rem; }
+  .hero-licht h1 { font-size: 2.2rem; margin-top: .7rem; }
+  .hero-licht .lead { margin-top: .9rem; font-size: 1rem; }
+  .hero-licht .facts { margin-top: 1.1rem; }
+  .hero-licht .facts li { flex-direction: column; gap: 0; padding: 0 .9rem; }
+  .hero-licht .facts b { font-size: 1.15rem; }
+  .hero-licht .facts span { font-size: .78rem; }
+  .hero-knoppen { flex-wrap: wrap; margin-top: 1.3rem; }
+  .hero-knoppen .cta { font-size: 1rem; padding: .85rem 1.4rem; }
+}
+
 /* ---- Homepage, rustige versie: steeds hetzelfde ritme van kop, zin en een gelijk raster ---- */
 .sectie { padding-block: clamp(3.5rem, 8vw, 5.5rem); }
 .sectie + .sectie { border-top: 1px solid var(--line); }
@@ -474,9 +520,9 @@ section[id] { scroll-margin-top: 5.5rem; }
 </script>
 
 <main id="top">
-  <div class="hero hero-foto">
+  <div class="hero hero-licht">
     <div class="wrap">
-      <div>
+      <div class="hero-tekst">
         <p class="eyebrow">Punta Prima · Costa Blanca</p>
         <h1>Penthouse met groot dakterras, onder de Spaanse <span class="script">zon</span></h1>
         <p class="lead">Geniet van zon, ruimte en comfort op een unieke plek aan de prachtige Costa Blanca.</p>
@@ -485,11 +531,17 @@ section[id] { scroll-margin-top: 5.5rem; }
           <li><b>2</b><span>slaapkamers</span></li>
           <li><b>€ 695</b><span>per week, vanaf</span></li>
         </ul>
-        <a class="cta" href="prijzen.html">Bekijk prijzen en beschikbaarheid</a>
+        <div class="hero-knoppen">
+          <a class="cta" href="prijzen.html">Bekijk prijzen en beschikbaarheid</a>
+          <a class="hero-link" href="penthouse.html">Bekijk het penthouse</a>
+        </div>
       </div>
-      <div class="film-boog">
-        <video class="hero-film" autoplay muted loop playsinline preload="auto" poster="/video/hero-poster.jpg" aria-label="Rondgang door de woonkamer en keuken van het penthouse"><source src="/video/hero.mp4" type="video/mp4"></video>
-        <button type="button" class="film-knop" aria-label="Filmpje pauzeren">&#10074;&#10074;</button>
+      <div class="hero-beeld">
+        <img class="zon" src="/video/header-zwembad.jpg" alt="Zwembad van het complex bij zonsondergang" fetchpriority="high">
+        <div class="hero-mini">
+          <video class="hero-film" autoplay muted loop playsinline preload="auto" poster="/video/hero-poster.jpg" aria-label="Rondgang door de woonkamer en keuken van het penthouse"><source src="/video/hero.mp4" type="video/mp4"></video>
+          <button type="button" class="film-knop" aria-label="Filmpje pauzeren">&#10074;&#10074;</button>
+        </div>
       </div>
     </div>
   </div>
@@ -651,23 +703,6 @@ if (location.hash === "#prijzen" || location.hash === "#beschikbaar") location.r
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.pause(); }
   k.addEventListener("click", function () { if (v.paused) v.play(); else v.pause(); });
   v.addEventListener("play", zet); v.addEventListener("pause", zet); zet();
-})();
-</script>
-<script>
-// Filmpje op de computer naast de tekst: van de bovenkant van de kop tot de streep boven de cijfers.
-(function () {
-  var f = document.querySelector(".film-boog"), kop = document.querySelector(".hero-foto h1"), knop = document.querySelector(".hero-foto .facts");
-  if (!f || !kop || !knop) return;
-  function zet() {
-    if (window.matchMedia("(max-width: 40rem)").matches) { f.style.removeProperty("--film-boven"); f.style.removeProperty("--film-hoogte"); return; }
-    var blok = kop.parentElement.getBoundingClientRect().top, k = kop.getBoundingClientRect().top, onder = knop.getBoundingClientRect().top;
-    var rand = parseFloat(getComputedStyle(f).paddingTop) * 2 + 2;
-    f.style.setProperty("--film-boven", Math.max(0, k - blok) + "px");
-    f.style.setProperty("--film-hoogte", Math.max(200, onder - k - rand) + "px");
-  }
-  zet(); window.addEventListener("resize", zet);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(zet);
-  window.addEventListener("load", zet);
 })();
 </script>
 </body>
