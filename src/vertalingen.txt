@@ -2084,3 +2084,9 @@ Support number (número de soporte, shown on the DNI or NIE card)
 
 Heeft dit kind geen eigen paspoort of identiteitskaart? Dan mag je het document leeg laten.
 Does this child not have their own passport or identity card? Then you can leave the document blank.
+
+Fitnessruimte
+Fitness room
+
+klein, voor alle bewoners
+small, for all residents
