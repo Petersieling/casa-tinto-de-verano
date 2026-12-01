@@ -138,7 +138,7 @@ export async function stuurMelding(env, onderwerp, inhoud, volledig, antwoordAan
     taken.push(fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" },
-      body: JSON.stringify({ from: env.MELDING_VAN || "Casa Tinto de Verano <onboarding@resend.dev>", to: [env.MELDING_EMAIL], subject: onderwerp, text: volledig || inhoud, ...(antwoordAan ? { reply_to: antwoordAan } : {}) })
+      body: JSON.stringify({ from: env.MELDING_VAN || env.MAIL_VAN || "Casa Tinto de Verano <onboarding@resend.dev>", to: [env.MELDING_EMAIL], subject: onderwerp, text: volledig || inhoud, ...(antwoordAan ? { reply_to: antwoordAan } : {}) })
     }));
   }
   await Promise.allSettled(taken);
