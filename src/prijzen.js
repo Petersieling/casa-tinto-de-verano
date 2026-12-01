@@ -21,7 +21,7 @@ export const VAKANTIE_CORRECTIES = {
   // voorbeeld: 2029: { herfstNL: ["2029-10-13", "2029-10-28"] }
 };
 export const SCHOONMAAK = 150;
-export const BORG = 300;
+export const BORG = 350;
 export const MIN_NACHTEN = 10;
 export const MAX_PERSONEN = 4;
 export const KWH_PER_WEEK = 120;      // inbegrepen elektriciteit per week, het hele jaar
