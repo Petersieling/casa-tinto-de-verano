@@ -73,13 +73,11 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .hero-foto::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(36,28,22,.68) 0%, rgba(36,28,22,.48) 40%, rgba(36,28,22,.08) 72%, rgba(36,28,22,0) 100%); }
 .hero.hero-foto .wrap { position: relative; display: block; padding-block: clamp(4rem, 9vw, 7.5rem); }
 .hero-foto .eyebrow { color: #FFF3DC; font-weight: 500; margin-bottom: 1.4rem; }
-.hero-foto h1 { color: #fff; font-size: clamp(2.6rem, 5.2vw, 4.4rem); font-weight: 600; line-height: 1.05; max-width: 40rem; }
-.hero-foto h1 .script { color: #FFE2A8; font-weight: 400; }
-.hero-foto .lead { color: #fff; font-weight: 500; font-size: 1.15rem; max-width: 34rem; margin-top: 1.1rem; }
-.hero-foto .facts { max-width: 34rem; border-top-color: #F0CD85; margin-top: 1.6rem; padding-top: .9rem; }
-.hero-foto .facts b { color: #fff; }
-.hero-foto .facts span { color: rgba(255,255,255,.9); }
-.hero-foto .eyebrow, .hero-foto h1, .hero-foto .lead, .hero-foto .facts { text-shadow: 0 2px 6px rgba(20,14,10,.35), 0 0 28px rgba(20,14,10,.4); }
+.hero-foto h1 { color: #fff; font-size: clamp(3rem, 7vw, 5.6rem); font-weight: 600; line-height: 1; }
+.hero-foto .slogan { font-family: var(--script); color: #FFE2A8; font-size: clamp(2rem, 4.4vw, 3.4rem); margin: .5rem 0 0; line-height: 1.2; }
+.hero-foto .lijn { width: min(19rem, 70%); height: 1px; background: #F0CD85; margin: 1.6rem 0 1rem; }
+.hero-foto .onder { font-size: 1.05rem; color: #fff; font-weight: 500; margin: 0; }
+.hero-foto .eyebrow, .hero-foto h1, .hero-foto .slogan, .hero-foto .onder { text-shadow: 0 2px 6px rgba(20,14,10,.35), 0 0 28px rgba(20,14,10,.4); }
 .hero-knoppen { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; margin-top: 2rem; }
 .hero-foto .hero-knoppen .cta { margin-top: 0; background: #fff; color: var(--ink); }
 .video-link { color: #fff; text-decoration: none; font-size: .95rem; border-bottom: 1px solid #E7C887; padding-bottom: .1rem; }
@@ -89,8 +87,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
   .hero-foto { background-position: 50% 50%; }
   .hero-foto::before { background: linear-gradient(180deg, rgba(36,28,22,.58) 0%, rgba(36,28,22,.52) 55%, rgba(36,28,22,.7) 100%); }
   .hero.hero-foto .wrap { padding-block: 3.2rem 3rem; }
-  .hero-foto h1 { font-size: 2.35rem; }
-  .hero-foto .lead { font-size: 1.05rem; line-height: 1.45; }
+  .hero-foto h1 { font-size: 3.1rem; }
+  .hero-foto .slogan { font-size: 2.2rem; }
 }
 
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center; padding-block: clamp(2rem, 6vw, 4.5rem); }
@@ -333,7 +331,7 @@ section[id] { scroll-margin-top: 5.5rem; }
 /* voettekst */
 .voet { background: #EDE4D8; color: #3A2315; border-top: 0; padding-block: 0; text-align: left; text-transform: none; letter-spacing: 0; font-size: .95rem; line-height: 1.6; }
 .voet > .wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: 2rem clamp(1.5rem, 4vw, 3rem); padding-block: 3rem 2.5rem; }
-@media (min-width: 60rem) { .voet > .wrap { grid-template-columns: 1.25fr .9fr 1fr 1.6fr; } }
+@media (min-width: 60rem) { .voet > .wrap { grid-template-columns: 1fr 1fr 1.4fr; } }
 .voet h2 { font-family: var(--body); font-weight: 500; font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; color: #9A7330; margin: 0 0 .8rem; }
 .voet ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
 .voet p { margin: 0; }
@@ -394,13 +392,10 @@ section[id] { scroll-margin-top: 5.5rem; }
   <div class="hero hero-foto">
     <div class="wrap">
       <p class="eyebrow">Punta Prima · Costa Blanca</p>
-      <h1>Penthouse met groot dakterras, onder de Spaanse <span class="script">zon</span></h1>
-      <p class="lead">Geniet van zon, ruimte en comfort op een unieke plek aan de prachtige Costa Blanca.</p>
-      <ul class="facts">
-        <li><b>4</b><span>personen maximaal</span></li>
-        <li><b>2</b><span>slaapkamers</span></li>
-        <li><b>€ 695</b><span>per week, vanaf</span></li>
-      </ul>
+      <h1>Casa Tinto<br>de Verano</h1>
+      <p class="slogan">Your place under the sun</p>
+      <div class="lijn" aria-hidden="true"></div>
+      <p class="onder">Penthouse met groot dakterras · max. 4 personen · vanaf € 695 per week</p>
       <div class="hero-knoppen">
         <a class="cta" href="prijzen.html">Bekijk prijzen en beschikbaarheid</a>
         <a class="video-link" href="impressie.html#film"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.3" fill="none" stroke="#E7C887"/><path d="M6.5 5v6l4.6-3z" fill="#E7C887"/></svg>Bekijk de video</a>
@@ -411,11 +406,6 @@ section[id] { scroll-margin-top: 5.5rem; }
 
 <footer class="voet">
   <div class="wrap">
-    <div>
-      <p class="voet-naam">Casa Tinto de Verano</p>
-      <p>Penthouse met groot dakterras in Punta Prima, aan de Costa Blanca.</p>
-      <p class="voet-slogan">Your place under the sun</p>
-    </div>
     <nav aria-label="Voettekst">
       <h2>Ontdek</h2>
       <ul>
