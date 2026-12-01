@@ -1,5 +1,6 @@
 import { db, json, veilig, vandaag, ipVan, tekst, teVaak, noteerPoging, overlapt, stuurMelding, Melding, adresBlok } from "../../src/lib.js";
 import { isDatum, nachten, huurprijs, SCHOONMAAK, BORG, MIN_NACHTEN, MAX_PERSONEN } from "../../src/prijzen.js";
+import { stuurOntvangst } from "../../src/ontvangstmail.js";
 
 // Openbaar: een bezoeker vraagt een reservering aan. Die is pas definitief na bevestiging in het beheer.
 export const onRequestPost = veilig(async ({ request, env, waitUntil }) => {
@@ -79,5 +80,6 @@ export const onRequestPost = veilig(async ({ request, env, waitUntil }) => {
   waitUntil(stuurMelding(env, `Nieuwe aanvraag: ${naam}, ${nl(b.aankomst)} t/m ${nl(b.vertrek)}`,
     `Nieuwe reserveringsaanvraag: ${nl(b.aankomst)} t/m ${nl(b.vertrek)} (${n} nachten), ${volwassenen} volwassenen en ${kinderen} kinderen. Open het beheer om te bevestigen of af te wijzen.`,
     volledig, email));
+  waitUntil(stuurOntvangst(env, { email, voornaam, taal, aankomst: b.aankomst, vertrek: b.vertrek, nachten: n, volwassenen, kinderen, huur, schoonmaak: SCHOONMAAK, borg: BORG }));
   return json({ ok: true });
 });
