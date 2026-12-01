@@ -68,35 +68,27 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .top nav a { color: var(--ink); text-decoration: none; font-size: .95rem; padding-block: .15rem; border-bottom: 1px solid transparent; }
 .top nav a:hover { border-bottom-color: var(--gold); }
 
-/* hero */
-.hero-foto { position: relative; background: #2a1a10 url("/video/header-zwembad.jpg") center 40% / cover no-repeat; color: #fff; }
-.hero-foto::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(30,18,10,.78) 0%, rgba(30,18,10,.55) 45%, rgba(30,18,10,.2) 100%); }
-.hero-foto .wrap { position: relative; padding-block: clamp(2.5rem, 6vw, 5rem); }
-.hero-foto .eyebrow, .hero-foto .script { color: #F3DDB0; }
-.hero-foto h1, .hero-foto .lead, .hero-foto .facts b { color: #fff; }
-.hero-foto .facts { border-top-color: rgba(255,255,255,.35); }
-.hero-foto .facts span { color: rgba(255,255,255,.82); }
-.hero-foto .cta { background: #fff; color: var(--ink); }
-.hero-foto .film-boog { background: rgba(253,250,245,.92); border-color: #E7C887; }
-@media (max-width: 40rem) { .hero-foto::before { background: linear-gradient(180deg, rgba(30,18,10,.35) 0%, rgba(30,18,10,.75) 55%, rgba(30,18,10,.85) 100%); } }
-
-.film-boog { position: relative; justify-self: center; width: min(100%, 20.5rem); padding: .55rem; border: 1px solid var(--gold); border-radius: 12rem 12rem .6rem .6rem; background: var(--paper); box-shadow: 0 24px 48px -28px rgba(58, 35, 21, .6); }
-.hero-film { display: block; width: 100%; aspect-ratio: 9 / 14; object-fit: cover; border-radius: 11.5rem 11.5rem .35rem .35rem; background: var(--panel); }
-.film-knop { position: absolute; right: 1.1rem; bottom: 1.1rem; width: 2.3rem; height: 2.3rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.7); background: rgba(58,35,21,.45); color: #fff; font-size: .7rem; letter-spacing: -.1em; cursor: pointer; }
+/* hero: grote foto van het dakterras met de naam erop */
+.hero-foto { position: relative; background: #3a2c22 url("/fotos/dakterras-lounge-hero.jpg") center 45% / cover no-repeat; color: #fff; }
+.hero-foto::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(36,28,22,.68) 0%, rgba(36,28,22,.48) 40%, rgba(36,28,22,.08) 72%, rgba(36,28,22,0) 100%); }
+.hero.hero-foto .wrap { position: relative; display: block; padding-block: clamp(4rem, 9vw, 7.5rem); }
+.hero-foto .eyebrow { color: #FFF3DC; font-weight: 500; margin-bottom: 1.4rem; }
+.hero-foto h1 { color: #fff; font-size: clamp(3rem, 7vw, 5.6rem); font-weight: 600; line-height: 1; }
+.hero-foto .slogan { font-family: var(--script); color: #FFE2A8; font-size: clamp(2rem, 4.4vw, 3.4rem); margin: .5rem 0 0; line-height: 1.2; }
+.hero-foto .lijn { width: min(19rem, 70%); height: 1px; background: #F0CD85; margin: 1.6rem 0 1rem; }
+.hero-foto .onder { font-size: 1.05rem; color: #fff; font-weight: 500; margin: 0; }
+.hero-foto .eyebrow, .hero-foto h1, .hero-foto .slogan, .hero-foto .onder { text-shadow: 0 2px 6px rgba(20,14,10,.35), 0 0 28px rgba(20,14,10,.4); }
+.hero-knoppen { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; margin-top: 2rem; }
+.hero-foto .hero-knoppen .cta { margin-top: 0; background: #fff; color: var(--ink); }
+.video-link { color: #fff; text-decoration: none; font-size: .95rem; border-bottom: 1px solid #E7C887; padding-bottom: .1rem; }
+.video-link:hover { border-bottom-color: #fff; }
+.video-link svg { vertical-align: -3px; margin-right: .4rem; }
 @media (max-width: 40rem) {
-  /* Op de telefoon net als op de computer: tekst links, filmpje rechts ernaast. */
-  .hero-foto .wrap { grid-template-columns: minmax(0, 1fr) 7.6rem !important; gap: .9rem; align-items: start; padding-top: 1.6rem; }
-  .hero-foto .wrap > div:first-child { display: contents; }
-  .hero-foto .eyebrow { grid-column: 1 / -1; margin-bottom: .2rem; font-size: .66rem; letter-spacing: .13em; white-space: nowrap; }
-  @media (max-width: 23rem) { .hero-foto .eyebrow { font-size: .6rem; letter-spacing: .09em; } }
-  .hero-foto h1 { grid-column: 1; align-self: center; font-size: 1.85rem; }
-  .film-boog { order: 0; grid-column: 2; grid-row: 2; width: 100%; padding: .3rem; }
-  .hero-film { border-radius: 6rem 6rem .3rem .3rem; }
-  .film-boog .film-knop { width: 1.7rem; height: 1.7rem; right: .5rem; bottom: .5rem; font-size: .6rem; }
-  .hero-foto .lead, .hero-foto .facts, .hero-foto .cta { grid-column: 1 / -1; }
-  .hero-foto .lead { margin-top: .2rem; line-height: 1.4; }
-  .hero-foto .facts { margin-top: .1rem; padding-top: .45rem; }
-  .hero-foto .cta { justify-self: start; margin-top: .4rem; }
+  .hero-foto { background-position: 50% 50%; }
+  .hero-foto::before { background: linear-gradient(180deg, rgba(36,28,22,.58) 0%, rgba(36,28,22,.52) 55%, rgba(36,28,22,.7) 100%); }
+  .hero.hero-foto .wrap { padding-block: 3.2rem 3rem; }
+  .hero-foto h1 { font-size: 3.1rem; }
+  .hero-foto .slogan { font-size: 2.2rem; }
 }
 
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center; padding-block: clamp(2rem, 6vw, 4.5rem); }
@@ -337,46 +329,25 @@ section[id] { scroll-margin-top: 5.5rem; }
 }
 
 /* voettekst */
-.voet { background: var(--ink); color: #EFE3D0; border-top: 0; padding-block: 0; text-align: left; text-transform: none; letter-spacing: 0; font-size: .95rem; line-height: 1.6; }
+.voet { background: #EDE4D8; color: #3A2315; border-top: 0; padding-block: 0; text-align: left; text-transform: none; letter-spacing: 0; font-size: .95rem; line-height: 1.6; }
 .voet > .wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: 2rem clamp(1.5rem, 4vw, 3rem); padding-block: 3rem 2.5rem; }
 @media (min-width: 60rem) { .voet > .wrap { grid-template-columns: 1.25fr .9fr 1fr 1.6fr; } }
-.voet h2 { font-family: var(--body); font-weight: 500; font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; color: #E0B45C; margin: 0 0 .8rem; }
+.voet h2 { font-family: var(--body); font-weight: 500; font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; color: #9A7330; margin: 0 0 .8rem; }
 .voet ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
 .voet p { margin: 0; }
 .voet a { display: inline; margin: 0; color: inherit; font-size: inherit; letter-spacing: 0; text-decoration: none; overflow-wrap: anywhere; }
-.voet a:hover { text-decoration: underline; text-decoration-color: #E0B45C; text-underline-offset: 3px; }
-.voet a:focus-visible { outline: 2px solid #E0B45C; outline-offset: 2px; }
+.voet a:hover { text-decoration: underline; text-decoration-color: #A9802F; text-underline-offset: 3px; }
+.voet a:focus-visible { outline: 2px solid #A9802F; outline-offset: 2px; }
 .voet-naam { font-family: var(--display); font-weight: 600; font-size: 1.45rem; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2; margin-bottom: .6rem !important; }
-.voet-slogan { font-family: var(--script); color: #E0B45C; font-size: 1.7rem; line-height: 1.2; margin-top: .9rem !important; }
-.voet-onder { border-top: 1px solid rgba(239, 227, 208, .18); color: #C9B79C; font-size: .82rem; }
-.voet-ster { color: #E0B45C; letter-spacing: .12em; font-size: 1rem; margin-right: .5rem; }
-.voet-ster i { font-style: normal; color: rgba(239, 227, 208, .3); }
-.voet-onder a { color: #EFE3D0; }
+.voet-slogan { font-family: var(--script); color: #A9802F; font-size: 1.7rem; line-height: 1.2; margin-top: .9rem !important; }
+.voet-onder { background: #E4D9CA; border-top: 1px solid rgba(58, 35, 21, .12); color: #6B5444; font-size: .82rem; }
+.voet-ster { color: #A9802F; letter-spacing: .12em; font-size: 1rem; margin-right: .5rem; }
+.voet-ster i { font-style: normal; color: rgba(58, 35, 21, .25); }
+.voet-onder a { color: #3A2315; }
 .voet-onder .wrap { padding-block: 1rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1.5rem; }
 
 .cam { vertical-align: -4px; margin-right: .45rem; color: var(--gold); }
-.voet .cam { color: #E0B45C; }
-</style>
-<style>
-/* Kop compacter: minder ruimte tussen zin, cijfers en knop */
-/* Computer: filmpje rechts uitgelijnd, boven gelijk met de kop en onder gelijk met de streep boven de cijfers (hoogte via script) */
-@media (min-width: 40.01rem) {
-  .hero-foto .wrap { align-items: start; }
-  .film-boog { justify-self: end; width: auto; margin-top: var(--film-boven, 0); }
-  .hero-film { height: var(--film-hoogte, auto); width: auto; max-width: 100%; }
-}
-.hero-foto .wrap { padding-block: clamp(2rem, 4.5vw, 3.75rem); }
-.hero-foto .lead { margin-top: .9rem; line-height: 1.5; }
-.hero-foto .facts { margin-top: 1.35rem; padding-top: .85rem; }
-.hero-foto .cta { margin-top: 1.35rem; }
-@media (max-width: 40rem) {
-  .hero-foto .wrap { row-gap: .5rem !important; padding-top: 1.2rem; padding-bottom: 1.6rem; }
-  .hero-foto .lead { margin-top: .1rem; line-height: 1.35; font-size: 1.08rem; }
-  .hero-foto .facts { margin-top: .1rem; padding-top: .4rem; }
-  .hero-foto .cta { margin-top: .25rem; }
-  /* filmpje even hoog als de kop */
-  .hero-foto .wrap { grid-template-columns: minmax(0, 1fr) 6.6rem !important; }
-}
+.voet .cam { color: #A9802F; }
 </style>
 </head>
 <body>
@@ -420,20 +391,14 @@ section[id] { scroll-margin-top: 5.5rem; }
 <main id="top">
   <div class="hero hero-foto">
     <div class="wrap">
-      <div>
-        <p class="eyebrow">Punta Prima · Costa Blanca</p>
-        <h1>Penthouse met groot dakterras, onder de Spaanse <span class="script">zon</span></h1>
-        <p class="lead">Geniet van zon, ruimte en comfort op een unieke plek aan de prachtige Costa Blanca.</p>
-        <ul class="facts">
-          <li><b>4</b><span>personen maximaal</span></li>
-          <li><b>2</b><span>slaapkamers</span></li>
-          <li><b>€ 695</b><span>per week, vanaf</span></li>
-        </ul>
+      <p class="eyebrow">Punta Prima · Costa Blanca</p>
+      <h1>Casa Tinto<br>de Verano</h1>
+      <p class="slogan">Your place under the sun</p>
+      <div class="lijn" aria-hidden="true"></div>
+      <p class="onder">Penthouse met groot dakterras · max. 4 personen · vanaf € 695 per week</p>
+      <div class="hero-knoppen">
         <a class="cta" href="prijzen.html">Bekijk prijzen en beschikbaarheid</a>
-      </div>
-      <div class="film-boog">
-        <video class="hero-film" autoplay muted loop playsinline preload="auto" poster="/video/hero-poster.jpg" aria-label="Rondgang door de woonkamer en keuken van het penthouse"><source src="/video/hero.mp4" type="video/mp4"></video>
-        <button type="button" class="film-knop" aria-label="Filmpje pauzeren">&#10074;&#10074;</button>
+        <a class="video-link" href="impressie.html#film"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.3" fill="none" stroke="#E7C887"/><path d="M6.5 5v6l4.6-3z" fill="#E7C887"/></svg>Bekijk de video</a>
       </div>
     </div>
   </div>
@@ -485,33 +450,5 @@ if (location.hash === "#contact") location.replace("reserveren.html");
 if (location.hash === "#prijzen" || location.hash === "#beschikbaar") location.replace("prijzen.html");
 </script>
 
-<script>
-// Pauzeknop voor het filmpje bovenaan. Wie minder beweging wil (instelling van het toestel), krijgt eerst het stilstaande beeld.
-(function () {
-  var v = document.querySelector(".hero-film"), k = document.querySelector(".film-knop");
-  if (!v || !k) return;
-  function zet() { k.innerHTML = v.paused ? "&#9658;" : "&#10074;&#10074;"; k.setAttribute("aria-label", v.paused ? "Filmpje afspelen" : "Filmpje pauzeren"); }
-  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.pause(); }
-  k.addEventListener("click", function () { if (v.paused) v.play(); else v.pause(); });
-  v.addEventListener("play", zet); v.addEventListener("pause", zet); zet();
-})();
-</script>
-<script>
-// Filmpje op de computer naast de tekst: van de bovenkant van de kop tot de streep boven de cijfers.
-(function () {
-  var f = document.querySelector(".film-boog"), kop = document.querySelector(".hero-foto h1"), knop = document.querySelector(".hero-foto .facts");
-  if (!f || !kop || !knop) return;
-  function zet() {
-    if (window.matchMedia("(max-width: 40rem)").matches) { f.style.removeProperty("--film-boven"); f.style.removeProperty("--film-hoogte"); return; }
-    var blok = kop.parentElement.getBoundingClientRect().top, k = kop.getBoundingClientRect().top, onder = knop.getBoundingClientRect().top;
-    var rand = parseFloat(getComputedStyle(f).paddingTop) * 2 + 2;
-    f.style.setProperty("--film-boven", Math.max(0, k - blok) + "px");
-    f.style.setProperty("--film-hoogte", Math.max(200, onder - k - rand) + "px");
-  }
-  zet(); window.addEventListener("resize", zet);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(zet);
-  window.addEventListener("load", zet);
-})();
-</script>
 </body>
 </html>
