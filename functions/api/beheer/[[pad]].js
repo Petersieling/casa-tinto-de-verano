@@ -3,6 +3,14 @@ import { maakGastmail } from "../../../src/gastmail.js";
 import { zorgVoorLinks, dagelijks, linkVoor } from "../../../src/registratie.js";
 import { isDatum, nachten, naarTijd, naarIso, AANBETALING, RESTANT_DAGEN, BORG_TERUG_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, btwDeel } from "../../../src/prijzen.js";
 
+// Korting bij een boeking: een bedrag in euro's en een korte omschrijving voor op de factuur. Leeg of 0 = geen korting.
+function leesKorting(b) {
+  const bedrag = Math.round(Math.max(0, +b.korting || 0) * 100) / 100;
+  if (!bedrag) return { bedrag: 0, omschrijving: "" };
+  if (bedrag > (+b.huur || 0) + (+b.schoonmaak || 0)) throw new Melding("De korting kan niet hoger zijn dan de huur en de eindschoonmaak samen.");
+  return { bedrag, omschrijving: tekst(b.korting_omschrijving, 80) };
+}
+
 // Beheer-API: boekingen, blokkades, klanten, facturen en instellingen. Alleen bereikbaar na inloggen.
 const INSTELLINGEN = ["afzender_naam", "afzender_adres", "afzender_email", "afzender_telefoon", "afzender_nummer", "iban", "iban_naam", "btw_regel", "betaal_tekst", "btw_regel_en", "btw_regel_iva", "btw_regel_iva_en", "betaal_tekst_en", "verblijf_adres"];
 const datumEn = (iso) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
@@ -126,10 +134,11 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       } else klantId = await klantVoor(d, gast);
     }
     const g = leesGezelschap(b);
-    const r = await d.prepare("INSERT INTO boekingen (status, aankomst, vertrek, personen, volwassenen, kinderen, leeftijden, naam, email, telefoon, klant_id, huur, schoonmaak, borg, betaald, bron, notitie, taal, aangemaakt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'handmatig', ?, ?, ?)")
+    const kort = blokkade ? { bedrag: 0, omschrijving: "" } : leesKorting(b);
+    const r = await d.prepare("INSERT INTO boekingen (status, aankomst, vertrek, personen, volwassenen, kinderen, leeftijden, naam, email, telefoon, klant_id, huur, schoonmaak, borg, korting, korting_omschrijving, betaald, bron, notitie, taal, aangemaakt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'handmatig', ?, ?, ?)")
       .bind(blokkade ? "geblokkeerd" : "bevestigd", b.aankomst, b.vertrek, blokkade ? null : g.personen, blokkade ? null : g.volwassenen, blokkade ? null : g.kinderen, blokkade ? "" : g.leeftijden,
         blokkade ? "" : gast.naam, blokkade ? "" : gast.email, blokkade ? "" : gast.telefoon, klantId,
-        blokkade ? 0 : getal(b.huur), blokkade ? 0 : getal(b.schoonmaak), blokkade ? 0 : getal(b.borg), tekst(b.notitie, 1000), b.taal === "en" ? "en" : "nl", new Date().toISOString()).run();
+        blokkade ? 0 : getal(b.huur), blokkade ? 0 : getal(b.schoonmaak), blokkade ? 0 : getal(b.borg), kort.bedrag, kort.omschrijving, tekst(b.notitie, 1000), b.taal === "en" ? "en" : "nl", new Date().toISOString()).run();
     return json({ ok: true, id: r.meta.last_row_id });
   }
 
@@ -155,9 +164,10 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       const actief = huidig.status === "bevestigd" || huidig.status === "geblokkeerd";
       if (actief && (await overlapt(d, b.aankomst, b.vertrek, id))) throw new Melding("Deze periode overlapt met een andere boeking of blokkade.", 409);
       const g = leesGezelschap(b);
-      await d.prepare("UPDATE boekingen SET aankomst = ?, vertrek = ?, personen = ?, volwassenen = ?, kinderen = ?, leeftijden = ?, naam = ?, email = ?, telefoon = ?, huur = ?, schoonmaak = ?, borg = ?, betaald = ?, notitie = ?, taal = ? WHERE id = ?")
+      const kort = huidig.status === "geblokkeerd" ? { bedrag: 0, omschrijving: "" } : leesKorting(b);
+      await d.prepare("UPDATE boekingen SET aankomst = ?, vertrek = ?, personen = ?, volwassenen = ?, kinderen = ?, leeftijden = ?, naam = ?, email = ?, telefoon = ?, huur = ?, schoonmaak = ?, borg = ?, korting = ?, korting_omschrijving = ?, betaald = ?, notitie = ?, taal = ? WHERE id = ?")
         .bind(b.aankomst, b.vertrek, g.personen, g.volwassenen, g.kinderen, g.leeftijden, tekst(b.naam, 100), tekst(b.email, 150), tekst(b.telefoon, 40),
-          getal(b.huur), getal(b.schoonmaak), getal(b.borg), b.betaald ? 1 : 0, tekst(b.notitie, 1000), b.taal === "en" ? "en" : "nl", id).run();
+          getal(b.huur), getal(b.schoonmaak), getal(b.borg), kort.bedrag, kort.omschrijving, b.betaald ? 1 : 0, tekst(b.notitie, 1000), b.taal === "en" ? "en" : "nl", id).run();
       return json({ ok: true });
     }
 
@@ -231,6 +241,11 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
     const en = bo.taal === "en", dt = en ? datumEn : datumNl;
     const regels = [{ omschrijving: en ? `Rent Casa Tinto de Verano, ${dt(bo.aankomst)} to ${dt(bo.vertrek)} (${n} nights)` : `Huur Casa Tinto de Verano, ${dt(bo.aankomst)} t/m ${dt(bo.vertrek)} (${n} nachten)`, bedrag: bo.huur || 0 }];
     if (bo.schoonmaak) regels.push({ omschrijving: en ? "Final cleaning" : "Eindschoonmaak", bedrag: bo.schoonmaak });
+    // Korting (optioneel): eigen regel, gaat af van huur en schoonmaak, dus ook van de IVA-grondslag. Nooit van de borg.
+    const korting = Math.min(Math.max(bo.korting || 0, 0), (bo.huur || 0) + (bo.schoonmaak || 0));
+    const kortingRegel = korting > 0 ? { omschrijving: bo.korting_omschrijving || (en ? "Discount" : "Korting"), bedrag: -korting, korting: true } : null;
+    if (kortingRegel) regels.push(kortingRegel);
+    const verblijf = (bo.huur || 0) + (bo.schoonmaak || 0) - korting;
     if (bo.borg) regels.push({ omschrijving: en ? `Security deposit (refunded within ${BORG_TERUG_DAGEN} days after departure, after inspection of the penthouse)` : `Borg (terug binnen ${BORG_TERUG_DAGEN} dagen na vertrek, na controle van het penthouse)`, bedrag: bo.borg });
     const totaal = regels.reduce((s, r) => s + r.bedrag, 0);
     // IVA: huur en eindschoonmaak zijn inclusief 10% IVA voor het deel van het verblijf vanaf 1 december 2026. De borg valt erbuiten.
@@ -238,13 +253,13 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
     let btw = null;
     if (deel > 0) {
       if (!ins.afzender_nummer) throw new Melding("Vul eerst je fiscaal nummer (NIF/NIE) in bij Instellingen. Dat moet op een factuur met IVA.");
-      const metBtw = Math.round(((bo.huur || 0) + (bo.schoonmaak || 0)) * deel * 100) / 100;
+      const metBtw = Math.round(verblijf * deel * 100) / 100;
       const bedrag = Math.round((metBtw - metBtw / (1 + BTW_TARIEF)) * 100) / 100;
-      btw = { tarief: Math.round(BTW_TARIEF * 100), grondslag: Math.round((metBtw - bedrag) * 100) / 100, bedrag, met_btw: metBtw, vrijgesteld: Math.round(((bo.huur || 0) + (bo.schoonmaak || 0) - metBtw) * 100) / 100 };
-      regels[0].btw = true; if (bo.schoonmaak) regels[1].btw = true;
+      btw = { tarief: Math.round(BTW_TARIEF * 100), grondslag: Math.round((metBtw - bedrag) * 100) / 100, bedrag, met_btw: metBtw, vrijgesteld: Math.round((verblijf - metBtw) * 100) / 100 };
+      regels[0].btw = true; if (bo.schoonmaak) regels[1].btw = true; if (kortingRegel) kortingRegel.btw = true;
     }
     const euro = (n) => new Intl.NumberFormat(en ? "en-GB" : "nl-NL", { style: "currency", currency: "EUR" }).format(n);
-    const aanbetaling = Math.round(((bo.huur || 0) + (bo.schoonmaak || 0)) * AANBETALING);
+    const aanbetaling = Math.round(verblijf * AANBETALING);
     const uiterlijk = naarIso(naarTijd(bo.aankomst) - RESTANT_DAGEN * 864e5);
     const betaling = en
       ? (uiterlijk <= datum

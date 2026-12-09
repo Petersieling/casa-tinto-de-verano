@@ -280,7 +280,9 @@ function leesDatum(tekst) {
   return isDatum(s) ? s : "";
 }
 const alsDatum = (s) => `${s.slice(8, 10)}-${s.slice(5, 7)}-${s.slice(0, 4)}`;
-const totaal = (b) => (b.huur || 0) + (b.schoonmaak || 0);
+const totaal = (b) => (b.huur || 0) + (b.schoonmaak || 0) - (b.korting || 0);
+// Regel voor de korting in mails, alleen als er korting is.
+const kortingTekst = (b, en) => b.korting > 0 ? `\n${b.korting_omschrijving || (en ? "Discount" : "Korting")}: -${en ? euroEn(b.korting) : euro(b.korting)}` : "";
 const STATUS = { aangevraagd: "Aangevraagd", bevestigd: "Bevestigd", geblokkeerd: "Geblokkeerd", afgewezen: "Afgewezen", geannuleerd: "Geannuleerd" };
 
 let D = null, tab = "aanvragen";
@@ -405,6 +407,8 @@ function boekingFormulier(b, nieuw) {
     { naam: "huur", label: "Huur (€)", type: "number", groep: "gast" },
     { naam: "schoonmaak", label: "Eindschoonmaak (€)", type: "number", groep: "gast" },
     { naam: "borg", label: "Borg (€)", type: "number", groep: "gast" },
+    { naam: "korting", label: "Korting (€)", type: "number", groep: "gast korting" },
+    { naam: "korting_omschrijving", label: "Omschrijving op de factuur (bijv. Korting lang verblijf)", groep: "gast korting" },
     !nieuw && { naam: "betaald", label: "Betaald", type: "checkbox", groep: "gast" },
     { naam: "taal", label: "Taal van mails en factuur", type: "select", opties: [["nl", "Nederlands"], ["en", "Engels"]], groep: "gast" },
     { naam: "notitie", label: "Notitie (alleen voor jou)", type: "textarea", breed: true }
@@ -414,12 +418,28 @@ function boekingFormulier(b, nieuw) {
     (w) => nieuw ? api("beheer/boeking", "POST", w) : api("beheer/boeking/" + b.id, "PUT", w),
     (inv, form) => {
       let huurAangeraakt = !nieuw;
+      // Korting: standaard verborgen achter een knop, tenzij er al korting is.
+      let kortingOpen = +(b.korting || 0) > 0;
+      const procent = h("input", { type: "number", min: "0", max: "100", step: "1", placeholder: "%", style: "width:5.5rem" });
+      const kortingKnop = h("button", { type: "button", class: "licht breed", style: "justify-self:start", onclick: () => { kortingOpen = true; werk(); inv.korting.focus(); } }, "+ Korting toevoegen");
+      const kortingHulp = h("div", { class: "breed klein-tekst", style: "display:flex;gap:.6rem;align-items:center;flex-wrap:wrap" },
+        "Of reken uit als percentage van de huur:", procent,
+        h("button", { type: "button", class: "licht", onclick: () => { inv.korting.value = ""; inv.korting_omschrijving.value = ""; procent.value = ""; kortingOpen = false; werk(); } }, "Korting weghalen"));
+      kortingKnop.dataset.groep = "gast"; kortingHulp.dataset.groep = "gast korting";
+      inv.korting.closest("label").before(kortingKnop);
+      inv.korting_omschrijving.closest("label").after(kortingHulp);
+      procent.addEventListener("input", () => {
+        const p = Math.min(100, Math.max(0, +procent.value || 0));
+        inv.korting.value = p ? (Math.round((+inv.huur.value || 0) * p) / 100).toFixed(2) : "";
+        if (p && !inv.korting_omschrijving.value) inv.korting_omschrijving.value = `Korting ${p}%`;
+      });
       const werk = () => {
         const isBlok = nieuw ? inv.soort.value === "blokkade" : blok;
         const bestaandeKlant = nieuw && inv.klant_id.value;
         form.querySelectorAll("[data-groep]").forEach((el) => {
-          el.hidden = (isBlok && el.dataset.groep.includes("gast")) || (bestaandeKlant && el.dataset.groep.includes("nieuw"));
+          el.hidden = (isBlok && el.dataset.groep.includes("gast")) || (bestaandeKlant && el.dataset.groep.includes("nieuw")) || (el.dataset.groep.includes("korting") && !kortingOpen);
         });
+        kortingKnop.hidden = isBlok || kortingOpen;
         const a = leesDatum(inv.aankomst.value), v = leesDatum(inv.vertrek.value);
         if (!huurAangeraakt && a && v && nachten(a, v) > 0) {
           inv.huur.value = huurprijs(a, v);
@@ -529,7 +549,7 @@ function mailInhoudEn(b, soort) {
     ? `${groet}How lovely that you are coming! Your booking at Casa Tinto de Verano is confirmed. We look forward to welcoming you in Punta Prima.\n\n` +
       `Your stay\nArrival: ${datumEn(b.aankomst)}, from 3 pm\nDeparture: ${datumEn(b.vertrek)}, before 10 am\nGuests: ${gezelschapEn(b)}\n\n` +
       `Arrival and departure\nNo later than 24 hours before your arrival, our contact person in Punta Prima will get in touch to arrange a time. They will welcome you in person, give you the key and be your point of contact during your stay. The times of 3 pm and 10 am are fixed. If you arrive very late or leave very early, just let us know and we will find a solution together.\n\n` +
-      `${gegevensAlinea(b)}Costs and payment\nRent: ${euroEn(b.huur)}\nFinal cleaning: ${euroEn(b.schoonmaak)}\nTotal: ${euroEn(totaal(b))}\nSecurity deposit: ${euroEn(b.borg)}\n${betalen} ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh of electricity is included in your stay.\n\n` +
+      `${gegevensAlinea(b)}Costs and payment\nRent: ${euroEn(b.huur)}\nFinal cleaning: ${euroEn(b.schoonmaak)}${kortingTekst(b, true)}\nTotal: ${euroEn(totaal(b))}\nSecurity deposit: ${euroEn(b.borg)}\n${betalen} ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh of electricity is included in your stay.\n\n` +
       `Good to know\nThe penthouse is for the guests you have stated. Extra guests, late departure and extra electricity use are settled with the security deposit. Everything is set out in our rental terms, ${voorwaarden}:\n${site}/huurvoorwaarden?lang=en\n\n` +
       `Any questions? Just send us an email. See you soon in Punta Prima!\n\n`
     : `${groet}Thank you for your request for Casa Tinto de Verano from ${datumEn(b.aankomst)} to ${datumEn(b.vertrek)}. Unfortunately we are unable to reserve this period for you.\n\nPerhaps another period suits you? You can see the available dates at ${site}/prijzen?lang=en\n\nWe hope to welcome you in Punta Prima another time.\n\n`;
@@ -555,7 +575,7 @@ function mailInhoud(b, soort) {
     ? `${groet}Wat leuk dat je komt! Je reservering van Casa Tinto de Verano is bevestigd. We kijken ernaar uit je te verwelkomen in Punta Prima.\n\n` +
       `Je verblijf\nAankomst: ${datum(b.aankomst, true)}, vanaf 15:00\nVertrek: ${datum(b.vertrek, true)}, voor 10:00\nGezelschap: ${gezelschap(b)}\n\n` +
       `Aankomst en vertrek\nUiterlijk 24 uur voor je aankomst neemt onze contactpersoon in Punta Prima contact met je op om een tijd af te spreken. Die ontvangt je persoonlijk, geeft je de sleutel en is tijdens je verblijf je aanspreekpunt. De tijden van 15:00 en 10:00 staan vast. Kom je heel laat aan of vertrek je heel vroeg, laat het ons dan weten, dan zoeken we samen een oplossing.\n\n` +
-      `${gegevensAlinea(b)}Kosten en betalen\nHuur: ${euro(b.huur)}\nEindschoonmaak: ${euro(b.schoonmaak)}\nTotaal: ${euro(totaal(b))}\nBorg: ${euro(b.borg)}\n${betalen} Bij je verblijf is ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh stroom inbegrepen.\n\n` +
+      `${gegevensAlinea(b)}Kosten en betalen\nHuur: ${euro(b.huur)}\nEindschoonmaak: ${euro(b.schoonmaak)}${kortingTekst(b, false)}\nTotaal: ${euro(totaal(b))}\nBorg: ${euro(b.borg)}\n${betalen} Bij je verblijf is ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh stroom inbegrepen.\n\n` +
       `Goed om te weten\nHet penthouse is voor de personen die je hebt opgegeven. Extra gasten, te laat vertrekken en meerverbruik van stroom verrekenen we met de borg. Alles staat in onze huurvoorwaarden, ${voorwaarden}:\n${link}\n\n` +
       `Heb je nog vragen? Mail ons gerust. Tot snel in Punta Prima!\n\n`
     : `${groet}Bedankt voor je aanvraag voor Casa Tinto de Verano van ${datum(b.aankomst, true)} t/m ${datum(b.vertrek, true)}. Helaas kunnen we deze periode niet voor je reserveren.\n\nMisschien past een andere periode? De vrije data bekijk je op https://www.casatintodeverano.com/prijzen\n\nWe hopen je in de toekomst alsnog te mogen verwelkomen in Punta Prima.\n\n`;
@@ -610,7 +630,7 @@ const VIEWS = {
         h("p", null, `${periode(b)} · ${nachten(b.aankomst, b.vertrek)} nachten`),
         h("p", null, gezelschap(b) || "Gezelschap onbekend"),
         b.taal === "en" ? h("p", { class: "klein-tekst" }, "Gast gebruikte de Engelse website") : null,
-        h("p", null, `Indicatie: ${euro(totaal(b))} (huur ${euro(b.huur)}, schoonmaak ${euro(b.schoonmaak)}), borg ${euro(b.borg)}`),
+        h("p", null, `Indicatie: ${euro(totaal(b))} (huur ${euro(b.huur)}, schoonmaak ${euro(b.schoonmaak)}${b.korting > 0 ? `, korting -${euro(b.korting)}` : ""}), borg ${euro(b.borg)}`),
         h("p", { class: "klein-tekst" }, [b.email, b.telefoon].filter(Boolean).join(" · ")),
         b.adres ? h("p", { class: "klein-tekst" }, [b.adres, [b.postcode, b.plaats].filter(Boolean).join(" "), b.land].filter(Boolean).join(", ")) : null,
         b.bericht ? h("p", { class: "bericht" }, b.bericht) : null,
@@ -863,7 +883,7 @@ function toonFactuur(f) {
         : "Alleen de opgegeven personen mogen in het penthouse overnachten.")) : null,
     h("table", null,
       h("thead", null, h("tr", null, h("th", null, T("Omschrijving")), h("th", { class: "bedrag" }, T("Bedrag")))),
-      h("tbody", null, (g.regels || []).map((r) => h("tr", null, h("td", null, r.omschrijving, r.btw ? h("small", { class: "f-incl" }, EN ? `incl. ${b.tarief}% IVA` : `incl. ${b.tarief}% IVA`) : null), h("td", { class: "bedrag" }, euro(r.bedrag)))), btwRijen),
+      h("tbody", null, (g.regels || []).map((r) => h("tr", null, h("td", null, r.omschrijving, r.btw && !r.korting ? h("small", { class: "f-incl" }, EN ? `incl. ${b.tarief}% IVA` : `incl. ${b.tarief}% IVA`) : null), h("td", { class: "bedrag" }, euro(r.bedrag)))), btwRijen),
       h("tfoot", null, h("tr", null, h("td", null, T("Totaal")), h("td", { class: "bedrag" }, euro(f.totaal))))),
     g.stroom && g.soort !== "credit" ? h("p", { class: "f-stroom" }, g.stroom) : null,
     g.termijnen && g.soort !== "credit"
