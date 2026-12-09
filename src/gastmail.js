@@ -2,7 +2,7 @@
 // met de handtekening met logo eronder. Antwoorden van de gast komen in je eigen inbox.
 const SITE = "https://www.casatintodeverano.com";
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const linkjes = (t) => t.replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" style="color:#8A6016;">${u}</a>`);
+const linkjes = (t) => t.replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" style="color:#8A6016;word-break:break-all;">${u}</a>`);
 
 const HANDTEKENING_TEKST = (en) => (en ? "Kind regards," : "Met vriendelijke groet,") + "\n\nCasa Tinto de Verano\nPenthouse in Punta Prima · Costa Blanca\ninfo@casatintodeverano.com\nwww.casatintodeverano.com\nInstagram: casa_tinto_de_verano";
 
@@ -26,11 +26,39 @@ const HANDTEKENING_HTML = (en) => `
   </tr>
 </table>`;
 
+// Een alinea die begint met "Je factuur 2026-001" (of "Your invoice", "Restant factuur", "Balance invoice")
+// wordt een net vak met de bedragen, het IBAN en een knop naar de factuur.
+const FACTUURKOP = /^(Je factuur|Your invoice|Restant factuur|Balance invoice) \S+$/;
+const KNOP = /^(Bekijk je factuur|View your invoice):\s*(https?:\/\/\S+)$/;
+function factuurVak(regels) {
+  const S = "font-family:Arial,Helvetica,sans-serif;";
+  const titel = regels.shift();
+  let knop = "", eerste = true;
+  const rijen = [], noten = [];
+  for (const r of regels) {
+    const k = r.match(KNOP);
+    if (k) { knop = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:16px;"><tr><td style="background:#3A2315;border-radius:24px;"><a href="${esc(k[2])}" style="display:inline-block;padding:11px 26px;${S}font-size:15px;color:#FFFFFF;text-decoration:none;">${esc(k[1])}</a></td></tr></table>`; continue; }
+    const i = r.lastIndexOf(": ");
+    if (i < 1) { noten.push(esc(r)); continue; }
+    let label = r.slice(0, i), waarde = r.slice(i + 2);
+    const komma = label.indexOf(", ");
+    const sub = komma > 0 ? label.slice(komma + 2) : "";
+    if (komma > 0) label = label.slice(0, komma);
+    const vet = eerste && /€/.test(waarde); if (/€/.test(waarde)) eerste = false;
+    rijen.push(`<tr><td style="${S}padding:7px 0;font-size:14px;color:${vet ? "#3A2315" : "#7B6552"};border-bottom:1px solid #EFE4D3;">${vet ? `<b>${esc(label)}</b>` : esc(label)}${sub ? `<br><span style="font-size:13px;color:#7B6552;">${esc(sub)}</span>` : ""}</td><td align="right" style="${S}padding:7px 0 7px 12px;font-size:${vet ? "16px" : "14px"};color:#3A2315;border-bottom:1px solid #EFE4D3;${vet ? "font-weight:bold;" : ""}">${esc(waarde)}</td></tr>`);
+  }
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 20px;background:#F8F2E8;border:1px solid #E3D2B8;border-radius:8px;"><tr><td style="padding:18px 20px;">
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:17px;color:#8A6016;padding-bottom:8px;">${esc(titel)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rijen.join("")}</table>${knop}${noten.length ? `<div style="${S}font-size:12px;color:#7B6552;padding-top:10px;">${noten.join("<br>")}</div>` : ""}
+</td></tr></table>`;
+}
+
 export function maakGastmail(tekst, taal) {
   const en = taal === "en";
   // Een korte eerste regel zonder punt, met tekst eronder, is een kopje en wordt vet.
   const alineas = tekst.trim().split(/\n\s*\n/).map((a) => {
     const regels = a.trim().split("\n");
+    if (FACTUURKOP.test(regels[0])) return factuurVak(regels);
     const kop = regels.length > 1 && regels[0].length <= 40 && !/[.,:;!?]$/.test(regels[0]) ? regels.shift() : null;
     const romp = linkjes(esc(regels.join("\n"))).replace(/\n/g, "<br>");
     return `<p style="margin:0 0 16px;">${kop ? `<strong style="font-family:Georgia,'Times New Roman',serif;font-size:16px;color:#8A6016;">${esc(kop)}</strong><br>` : ""}${romp}</p>`;

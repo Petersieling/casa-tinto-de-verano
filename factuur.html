@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<title>Factuur · Casa Tinto de Verano</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root {
+  --paper: #FDFAF5; --panel: #F7EFE0; --ink: #3A2315; --muted: #7B6552; --gold: #B98A2E; --gold-text: #8A6016;
+  --gold-soft: #F3DDB0; --line: #E6D8BE; --orange: #D6731B; --ok: #2F6B3C; --ok-soft: #DDEBD9; --stop: #9B2C1F; --grey: #CFC6B8;
+  --display: "Cormorant Garamond", Georgia, serif; --body: "Albert Sans", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 var(--body); }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.15; margin: 0; }
+h1 { font-size: 1.9rem; } h2 { font-size: 1.6rem; } h3 { font-size: 1.25rem; }
+a { color: var(--gold-text); }
+.wrap { max-width: 72rem; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
+button, .knop { font: inherit; cursor: pointer; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); border-radius: 999px; padding: .45rem 1rem; text-decoration: none; display: inline-block; }
+button:hover, .knop:hover { background: var(--gold-text); border-color: var(--gold-text); }
+button.licht, .knop.licht { background: transparent; color: var(--ink); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: .6rem .75rem; text-align: left; border-top: 1px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 500; white-space: nowrap; }
+td.bedrag, th.bedrag { text-align: right; white-space: nowrap; }
+#factuurlaag { position: fixed; inset: 0; background: var(--paper); z-index: 10; overflow: auto; }
+#factuurlaag .balk { display: flex; gap: .5rem; justify-content: flex-end; padding: .75rem 1rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--paper); }
+#factuur { max-width: 50rem; margin: 0 auto; padding: 2.5rem clamp(1rem, 5vw, 3rem) 3rem; color: var(--ink); font-size: .95rem; }
+#factuur p { margin: 0; white-space: pre-line; }
+.f-kop { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--gold); }
+.f-kop img { width: 7.5rem; height: auto; display: block; }
+.f-titel { text-align: right; }
+.f-titel h1 { font-family: var(--display); font-weight: 500; font-size: 2.6rem; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-text); line-height: 1; margin-right: -.22em; }
+.f-titel dl { margin: 1rem 0 0; display: grid; grid-template-columns: auto auto; justify-content: end; gap: .15rem 1rem; text-align: right; }
+.f-titel dt, #factuur .label { font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-text); align-self: center; }
+.f-titel dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.f-partijen { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-block: 1.4rem; }
+#factuur .label { margin-bottom: .3rem; }
+.f-naam { font-family: var(--display); font-weight: 600; font-size: 1.3rem; line-height: 1.2; }
+.f-verblijf { text-align: center; font-family: var(--display); font-weight: 500; font-size: 1.25rem; padding: .7rem 0; border-block: 1px solid var(--line); }
+.f-verblijf span { color: var(--gold-text); margin-inline: .6rem; }
+.f-adres { text-align: center; color: var(--muted); font-size: .9rem; white-space: pre-line; margin: -.4rem 0 1rem; padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
+#factuur table { margin-top: 1.5rem; }
+#factuur th, #factuur td { border-top: 1px solid var(--line); padding: .7rem 0; }
+#factuur thead th { border-top: 0; border-bottom: 1px solid var(--gold); color: var(--gold-text); }
+#factuur tfoot td { border-top: 1px solid var(--gold); border-bottom: 3px double var(--gold); font-family: var(--display); font-weight: 600; font-size: 1.45rem; padding: .6rem 0; }
+.f-betaling { margin-top: 1.75rem; border: 1px solid var(--gold); border-radius: .5rem; padding: 1.1rem 1.35rem; display: grid; grid-template-columns: 1fr 1.1fr; gap: 1rem 2.25rem; break-inside: avoid; }
+.f-gezelschap { text-align: center; margin: 1rem 0 0; padding: .9rem 1rem; background: var(--panel); border-radius: .5rem; break-inside: avoid; }
+.f-gez-wie { font-family: var(--display); font-weight: 600; font-size: 1.15rem; }
+.f-gez-noot { color: var(--muted); font-size: .85rem; margin-top: .2rem !important; }
+#factuur tr.f-btw td { border-top: 0; padding: .15rem 0; font-size: .85rem; color: var(--muted); }
+#factuur tr.f-btw:first-of-type td, #factuur tbody tr:not(.f-btw) + tr.f-btw td { border-top: 1px solid var(--line); padding-top: .6rem; }
+#factuur tr.f-btw:last-child td { padding-bottom: .6rem; }
+.f-incl { display: inline-block; margin-left: .5rem; font-size: .72rem; letter-spacing: .04em; color: var(--gold-text); }
+.f-termijnen { display: grid; gap: .55rem; }
+.f-termijn { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: baseline; padding-bottom: .55rem; border-bottom: 1px solid var(--line); }
+.f-termijn:last-child { border-bottom: 0; padding-bottom: 0; }
+.f-t-wat { font-weight: 600; }
+.f-t-wanneer { color: var(--muted); font-size: .85rem; }
+.f-t-bedrag { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.f-over dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .35rem .9rem; }
+.f-over dt { color: var(--muted); font-size: .85rem; align-self: baseline; white-space: nowrap; }
+.f-over dd { margin: 0; }
+.f-iban { font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.f-ref { font-weight: 600; }
+.f-stroom { color: var(--muted); font-size: .85rem; margin: .7rem 0 0 !important; }
+.f-betaaltekst { text-align: center; color: var(--ink); font-size: .9rem; margin: 1.1rem auto 0 !important; max-width: 36rem; break-inside: avoid; }
+.f-voet { margin-top: 1.4rem; text-align: center; color: var(--muted); font-size: .85rem; display: grid; gap: .3rem; break-inside: avoid; }
+.f-voet .f-slogan { font-family: "Pinyon Script", cursive; font-size: 1.9rem; color: var(--gold-text); line-height: 1.2; }
+@media (max-width: 34rem) { .f-partijen, .f-betaling { grid-template-columns: 1fr; } .f-kop { flex-direction: column; align-items: flex-start; } .f-titel, .f-titel dl { text-align: left; justify-content: start; } }
+@page { size: A4; margin: 0; }
+@media print {
+  /* De crème achtergrond van de website, tot aan de rand van het papier. */
+  html, body { background: var(--paper) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body > :not(#factuurlaag) { display: none !important; }
+  #factuurlaag { position: static; overflow: visible; background: var(--paper); }
+  #factuurlaag .balk { display: none; }
+  #factuur { padding: 11mm 15mm; max-width: none; font-size: 9.6pt; }
+  /* Compacter op papier, zodat een factuur op één A4 past. */
+  .f-kop { padding-bottom: .8rem; }
+  .f-kop img { width: 5.2rem; }
+  .f-titel h1 { font-size: 2.1rem; }
+  .f-titel dl { margin-top: .6rem; }
+  .f-partijen { margin-block: .9rem; gap: 1.5rem; }
+  .f-naam { font-size: 1.15rem; }
+  .f-verblijf { font-size: 1.1rem; padding: .5rem 0; }
+  .f-gezelschap { margin-top: .7rem; padding: .6rem .9rem; }
+  .f-gez-wie { font-size: 1.05rem; }
+  #factuur table { margin-top: 1rem; }
+  #factuur th, #factuur td { padding: .45rem 0; }
+  #factuur tfoot td { font-size: 1.25rem; padding: .45rem 0; }
+  .f-betaling { margin-top: 1.1rem; padding: .8rem 1.1rem; }
+  .f-termijnen { gap: .4rem; }
+  .f-termijn { padding-bottom: .4rem; }
+  .f-betaaltekst { margin-top: .8rem !important; font-size: .88rem; }
+  .f-voet { margin-top: .8rem; gap: .15rem; }
+  .f-voet .f-slogan { font-size: 1.5rem; }
+  /* Met de IVA-uitsplitsing is de factuur langer: nog iets compacter, zodat alles op één A4 blijft. */
+  #factuur { padding: 9mm 14mm; font-size: 9.2pt; }
+  .f-kop img { width: 4.4rem; }
+  .f-titel h1 { font-size: 1.9rem; }
+  .f-partijen { margin-block: .7rem; }
+  .f-gezelschap { margin-top: .5rem; padding: .45rem .9rem; }
+  #factuur table { margin-top: .7rem; }
+  #factuur th, #factuur td { padding: .32rem 0; }
+  #factuur tr.f-btw td { padding: .08rem 0; font-size: .8rem; }
+  #factuur tr.f-btw:first-of-type td, #factuur tbody tr:not(.f-btw) + tr.f-btw td { padding-top: .35rem; }
+  #factuur tr.f-btw:last-child td { padding-bottom: .35rem; }
+  .f-betaling { margin-top: .8rem; padding: .65rem 1rem; }
+  .f-voet { margin-top: .5rem; }
+  .f-voet .f-slogan { font-size: 1.3rem; }
+  #factuur > * { break-inside: avoid; }
+}
+#factuurlaag { position: static; }
+.melding { max-width: 34rem; margin: 18vh auto; padding: 0 1.5rem; text-align: center; color: var(--muted); }
+.melding h1 { color: var(--ink); margin-bottom: .6rem; }
+.vervallen { max-width: 50rem; margin: 1rem auto 0; padding: .7rem 1rem; border: 1px solid var(--stop); color: var(--stop); border-radius: .5rem; text-align: center; }
+@media print { .vervallen { display: none; } }
+</style>
+</head>
+<body>
+<div id="factuurlaag">
+  <div class="balk" hidden><button type="button" id="afdrukken">Afdrukken of opslaan als pdf</button></div>
+  <div id="vervallen" class="vervallen" hidden></div>
+  <article id="factuur"><p class="melding">…</p></article>
+</div>
+<script type="module">
+import { tekenFactuur } from "/src/factuur.js";
+const t = new URLSearchParams(location.search).get("t") || "";
+const en = new URLSearchParams(location.search).get("lang") === "en";
+const el = document.getElementById("factuur");
+const melding = (kop, tekst) => { el.innerHTML = ""; const d = document.createElement("div"); d.className = "melding"; const h = document.createElement("h1"); h.textContent = kop; const p = document.createElement("p"); p.textContent = tekst; d.append(h, p); el.append(d); };
+try {
+  const r = await fetch("/api/factuur?t=" + encodeURIComponent(t));
+  const f = await r.json();
+  if (!r.ok) throw new Error(f.fout || "");
+  const EN = f.gegevens?.taal === "en";
+  document.documentElement.lang = EN ? "en" : "nl";
+  document.title = (EN ? "Invoice " : "Factuur ") + f.nummer + " · Casa Tinto de Verano";
+  const knop = document.getElementById("afdrukken");
+  knop.textContent = EN ? "Print or save as PDF" : "Afdrukken of opslaan als pdf";
+  knop.addEventListener("click", () => window.print());
+  knop.parentElement.hidden = false;
+  if (f.vervallen) { const v = document.getElementById("vervallen"); v.textContent = EN ? "This invoice has been cancelled and replaced. Please contact us if you have any questions." : "Deze factuur is vervallen en vervangen. Neem gerust contact met ons op als je vragen hebt."; v.hidden = false; }
+  tekenFactuur(el, f);
+} catch (e) {
+  melding(en ? "Invoice not found" : "Factuur niet gevonden", en ? "This link does not work (anymore). Please email us at info@casatintodeverano.com." : "Deze link werkt niet (meer). Mail ons gerust via info@casatintodeverano.com.");
+}
+</script>
+</body>
+</html>

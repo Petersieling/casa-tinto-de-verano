@@ -23,7 +23,7 @@ export async function db(env) {
   if (!schemaKlaar) {
     await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s)));
     // Kolommen die later zijn toegevoegd, bijwerken in een bestaande database.
-    const NIEUW = { boekingen: [["volwassenen", "INTEGER"], ["kinderen", "INTEGER"], ["leeftijden", "TEXT"], ["adres", "TEXT"], ["postcode", "TEXT"], ["plaats", "TEXT"], ["land", "TEXT"], ["taal", "TEXT"], ["korting", "REAL"], ["korting_omschrijving", "TEXT"]], gastenboek: [["sterren", "INTEGER"]], registraties: [["ses_doorgegeven", "TEXT"], ["ses_herinnerd", "TEXT"]] };
+    const NIEUW = { boekingen: [["volwassenen", "INTEGER"], ["kinderen", "INTEGER"], ["leeftijden", "TEXT"], ["adres", "TEXT"], ["postcode", "TEXT"], ["plaats", "TEXT"], ["land", "TEXT"], ["taal", "TEXT"], ["korting", "REAL"], ["korting_omschrijving", "TEXT"], ["aanbetaling_ontvangen", "INTEGER"], ["restant_gemeld", "TEXT"], ["restant_herinnerd", "TEXT"], ["aanbetaling_gemeld", "TEXT"]], gastenboek: [["sterren", "INTEGER"]], facturen: [["token", "TEXT"]], registraties: [["ses_doorgegeven", "TEXT"], ["ses_herinnerd", "TEXT"]] };
     for (const [tabel, kolommen] of Object.entries(NIEUW)) {
       const { results } = await env.DB.prepare(`SELECT name FROM pragma_table_info('${tabel}')`).all();
       const aanwezig = new Set(results.map((r) => r.name));
@@ -143,3 +143,11 @@ export async function stuurMelding(env, onderwerp, inhoud, volledig, antwoordAan
   }
   await Promise.allSettled(taken);
 }
+
+// Lange, onraadbare code voor persoonlijke links (gastgegevens, factuur).
+export function nieuweCode() {
+  const b = new Uint8Array(24); crypto.getRandomValues(b);
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+export const SITE_URL = "https://www.casatintodeverano.com";
+export const factuurLink = (token, taal) => `${SITE_URL}/factuur?t=${token}${taal === "en" ? "&lang=en" : ""}`;

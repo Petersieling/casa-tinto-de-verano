@@ -3,5 +3,6 @@ Disallow: /beheer/
 Disallow: /api/
 Disallow: /mail/
 Disallow: /gasten
+Disallow: /factuur
 
 Sitemap: https://www.casatintodeverano.com/sitemap.xml

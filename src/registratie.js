@@ -2,6 +2,7 @@
 // Elke bevestigde boeking krijgt een persoonlijke link; de gast vult daar de gegevens in.
 // Niet ingevuld? Dan volgt vanzelf een herinnering. Na de bewaartermijn worden de gegevens gewist.
 import { vandaag, stuurMelding } from "./lib.js";
+import { betaalSeintjes } from "./betalingen.js";
 import { maakGastmail } from "./gastmail.js";
 
 export const SITE = "https://www.casatintodeverano.com";
@@ -115,6 +116,7 @@ export async function dagelijks(env, d) {
     await d.prepare("INSERT INTO instellingen (sleutel, waarde) VALUES ('reg_laatst', ?) ON CONFLICT(sleutel) DO UPDATE SET waarde = excluded.waarde").bind(String(nu)).run();
     await zorgVoorLinks(d);
     const dag = vandaag();
+    try { await betaalSeintjes(env, d, dag); } catch (e) { console.error("betaalseintjes", e); }
 
     // Wissen: niet meer nodig bij een afgewezen of geannuleerde boeking, en na de bewaartermijn.
     const grens = new Date(Date.parse(dag + "T12:00:00Z")); grens.setUTCFullYear(grens.getUTCFullYear() - BEWAAR_JAREN);

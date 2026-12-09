@@ -1,4 +1,4 @@
-import { db, json, veilig, vandaag, tekst, getal, overlapt, agendaSleutel, Melding, adresBlok } from "../../../src/lib.js";
+import { db, json, veilig, vandaag, tekst, getal, overlapt, agendaSleutel, Melding, adresBlok, nieuweCode, factuurLink } from "../../../src/lib.js";
 import { maakGastmail } from "../../../src/gastmail.js";
 import { zorgVoorLinks, dagelijks, linkVoor } from "../../../src/registratie.js";
 import { isDatum, nachten, naarTijd, naarIso, AANBETALING, RESTANT_DAGEN, BORG_TERUG_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, btwDeel } from "../../../src/prijzen.js";
@@ -62,6 +62,9 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
   // ---- Alles in één keer ophalen ----
   if (deel === "overzicht" && m === "GET") {
     await zorgVoorLinks(d);
+    // Elke factuur krijgt een persoonlijke link voor de gast.
+    for (const { id: fid } of (await d.prepare("SELECT id FROM facturen WHERE token IS NULL").all()).results)
+      await d.prepare("UPDATE facturen SET token = ? WHERE id = ? AND token IS NULL").bind(nieuweCode(), fid).run();
     if (waitUntil) waitUntil(dagelijks(env, d));
     const [bo, kl, fa, ins, gb, rg] = await d.batch([
       d.prepare("SELECT * FROM boekingen ORDER BY aankomst"),
@@ -78,7 +81,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       klanten: kl.results,
       gastenboek: gb.results,
       registraties: Object.fromEntries(rg.results.map((r) => [r.boeking_id, { ...r, link: linkVoor(r.token, (bo.results.find((x) => x.id === r.boeking_id) || {}).taal) }])),
-      facturen: fa.results.map((f) => ({ ...f, gegevens: JSON.parse(f.gegevens || "{}") })),
+      facturen: fa.results.map((f) => { const g = JSON.parse(f.gegevens || "{}"); return { ...f, gegevens: g, link: f.token ? factuurLink(f.token, g.taal) : "" }; }),
       instellingen: Object.fromEntries(ins.results.map((r) => [r.sleutel, r.waarde])),
       agendaUrl: `${u.origin}/api/agenda?sleutel=${await agendaSleutel(env)}`,
       // Versturen vanuit het beheer kan pas als het domein bij Resend is gekoppeld en MAIL_VAN is ingesteld.
@@ -159,15 +162,26 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       return json({ ok: true });
     }
 
+    // Betaling bijhouden: aanbetaling ontvangen, alles betaald, of een herinnering voor het restant verstuurd.
+    if (m === "POST" && actie === "betaling") {
+      const zet = [], w = [];
+      if ("aanbetaling" in b) { zet.push("aanbetaling_ontvangen = ?"); w.push(b.aanbetaling ? 1 : 0); }
+      if ("betaald" in b) { zet.push("betaald = ?"); w.push(b.betaald ? 1 : 0); if (b.betaald) { zet.push("aanbetaling_ontvangen = 1"); } }
+      if (b.herinnerd) { zet.push("restant_herinnerd = ?"); w.push(vandaag()); }
+      if (!zet.length) throw new Melding("Er is niets om op te slaan.");
+      await d.prepare(`UPDATE boekingen SET ${zet.join(", ")} WHERE id = ?`).bind(...w, id).run();
+      return json({ ok: true });
+    }
+
     if (m === "PUT") {
       leesPeriode(b);
       const actief = huidig.status === "bevestigd" || huidig.status === "geblokkeerd";
       if (actief && (await overlapt(d, b.aankomst, b.vertrek, id))) throw new Melding("Deze periode overlapt met een andere boeking of blokkade.", 409);
       const g = leesGezelschap(b);
       const kort = huidig.status === "geblokkeerd" ? { bedrag: 0, omschrijving: "" } : leesKorting(b);
-      await d.prepare("UPDATE boekingen SET aankomst = ?, vertrek = ?, personen = ?, volwassenen = ?, kinderen = ?, leeftijden = ?, naam = ?, email = ?, telefoon = ?, huur = ?, schoonmaak = ?, borg = ?, korting = ?, korting_omschrijving = ?, betaald = ?, notitie = ?, taal = ? WHERE id = ?")
+      await d.prepare("UPDATE boekingen SET aankomst = ?, vertrek = ?, personen = ?, volwassenen = ?, kinderen = ?, leeftijden = ?, naam = ?, email = ?, telefoon = ?, huur = ?, schoonmaak = ?, borg = ?, korting = ?, korting_omschrijving = ?, aanbetaling_ontvangen = ?, betaald = ?, notitie = ?, taal = ? WHERE id = ?")
         .bind(b.aankomst, b.vertrek, g.personen, g.volwassenen, g.kinderen, g.leeftijden, tekst(b.naam, 100), tekst(b.email, 150), tekst(b.telefoon, 40),
-          getal(b.huur), getal(b.schoonmaak), getal(b.borg), kort.bedrag, kort.omschrijving, b.betaald ? 1 : 0, tekst(b.notitie, 1000), b.taal === "en" ? "en" : "nl", id).run();
+          getal(b.huur), getal(b.schoonmaak), getal(b.borg), kort.bedrag, kort.omschrijving, b.aanbetaling_ontvangen || b.betaald ? 1 : 0, b.betaald ? 1 : 0, tekst(b.notitie, 1000), b.taal === "en" ? "en" : "nl", id).run();
       return json({ ok: true });
     }
 
@@ -298,8 +312,9 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       klant: { naam: klant?.naam || bo.naam, adres: en && bo.adres ? adresBlok(bo, "en") : (klant?.adres || adresBlok(bo)), email: klant?.email || bo.email || "" },
       regels, borg: 0, betaling, aankomst: bo.aankomst, vertrek: bo.vertrek, btw
     };
-    await d.prepare("INSERT INTO facturen (nummer, boeking_id, datum, gegevens, totaal) VALUES (?, ?, ?, ?, ?)").bind(nummer, bo.id, datum, JSON.stringify(gegevens), totaal).run();
-    return json({ ok: true, nummer });
+    const token = nieuweCode();
+    await d.prepare("INSERT INTO facturen (nummer, boeking_id, datum, gegevens, totaal, token) VALUES (?, ?, ?, ?, ?, ?)").bind(nummer, bo.id, datum, JSON.stringify(gegevens), totaal, token).run();
+    return json({ ok: true, nummer, link: factuurLink(token, gegevens.taal) });
   }
   if (deel === "factuur" && m === "DELETE" && id) {
     const laatste = await d.prepare("SELECT id FROM facturen ORDER BY id DESC LIMIT 1").first();
