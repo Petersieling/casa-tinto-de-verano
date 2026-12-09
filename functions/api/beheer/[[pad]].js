@@ -168,6 +168,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       if ("aanbetaling" in b) { zet.push("aanbetaling_ontvangen = ?"); w.push(b.aanbetaling ? 1 : 0); }
       if ("betaald" in b) { zet.push("betaald = ?"); w.push(b.betaald ? 1 : 0); if (b.betaald) { zet.push("aanbetaling_ontvangen = 1"); } }
       if (b.herinnerd) { zet.push("restant_herinnerd = ?"); w.push(vandaag()); }
+      if (b.factuur_gemaild) { zet.push("factuur_gemaild = ?"); w.push(vandaag()); }
       if (!zet.length) throw new Melding("Er is niets om op te slaan.");
       await d.prepare(`UPDATE boekingen SET ${zet.join(", ")} WHERE id = ?`).bind(...w, id).run();
       return json({ ok: true });

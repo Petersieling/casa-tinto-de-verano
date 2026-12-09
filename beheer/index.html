@@ -341,7 +341,7 @@ async function laad() {
   render();
 }
 // Venster bij "Maak factuur": overzicht van de bedragen, met optioneel een korting.
-function factuurVenster(b, daarna, metMail) {
+function factuurVenster(b, daarna) {
   const dlg = $("#dlg"), foutEl = h("p", { class: "fout", role: "alert" });
   let open = (b.korting || 0) > 0;
   const bedrag = h("input", { id: "fk-bedrag", type: "number", min: "0", step: "0.01", value: b.korting > 0 ? b.korting : "" });
@@ -376,10 +376,11 @@ function factuurVenster(b, daarna, metMail) {
       await api("beheer/factuur", "POST", { boeking_id: b.id, korting: open ? korting() : 0, korting_omschrijving: open ? omschr.value : "" });
       dlg.close(); await laad();
       if (daarna) daarna();
+      else { const nieuw = D.boekingen.find((x) => x.id === b.id) || b; if (nieuw.email) openMail(nieuw, "factuur"); }
     } catch (err) { foutEl.textContent = err.message; }
   } },
     h("h2", null, "Factuur maken"),
-    metMail ? h("p", { class: "uitleg" }, "De bevestiging gaat samen met de factuur. Maak eerst de factuur, daarna zie je de mail voordat hij weggaat.") : null,
+    b.email ? h("p", { class: "uitleg" }, "Na Factuur maken zie je de mail met de factuur voor de gast. Die gaat pas weg als je op Versturen klikt.") : null,
     h("p", { class: "klein-tekst" }, `${b.naam || "Gast"} · ${periode(b)} · ${nachten(b.aankomst, b.vertrek)} nachten`),
     h("table", { class: "fk-tabel" }, h("tbody", null,
       h("tr", null, h("td", null, "Huur"), h("td", { class: "bedrag" }, euro(b.huur))),
@@ -389,8 +390,7 @@ function factuurVenster(b, daarna, metMail) {
       h("tr", null, h("td", null, "Borg"), h("td", { class: "bedrag" }, euro(b.borg))))),
     knop, velden, foutEl,
     h("div", { class: "onder" }, h("button", { type: "button", class: "licht", onclick: () => dlg.close() }, "Annuleren"),
-      metMail ? h("button", { type: "button", class: "licht", onclick: () => { dlg.close(); openMail.zonderFactuur = true; try { openMail(b, "bevestig"); } finally { openMail.zonderFactuur = false; } } }, "Mail zonder factuur") : null,
-      h("button", { type: "submit" }, metMail ? "Factuur maken en verder" : "Factuur maken")));
+      h("button", { type: "submit" }, "Factuur maken")));
   dlg.replaceChildren(form); toon(); dlg.showModal();
 }
 
@@ -641,17 +641,12 @@ function mailInhoudEn(b, soort) {
     : `which you agree to by paying ${kort ? "the invoice" : "the down payment"}`;
   const groet = `Dear ${b.naam || "guest"},\n\n`;
   const f = factuurBij(b);
-  const betalenEn = f
-    ? ((f.gegevens.termijnen || []).length === 2
-      ? "Please find your invoice below. You pay in two parts: 30% within 7 days, and the balance with the security deposit no later than 8 weeks before arrival. The amounts and dates are shown below."
-      : "Please find your invoice below. As your arrival is within 8 weeks, you pay the full amount including the security deposit in one go, straight after receiving it. The amount is shown below.")
-    : betalen;
+  const betalenEn = f ? "You will receive the invoice in a separate email." : betalen;
   const tekst = soort === "bevestig"
     ? `${groet}How lovely that you are coming! Your booking at Casa Tinto de Verano is confirmed. We look forward to welcoming you in Punta Prima.\n\n` +
       `Your stay\nArrival: ${datumEn(b.aankomst)}, from 3 pm\nDeparture: ${datumEn(b.vertrek)}, before 10 am\nGuests: ${gezelschapEn(b)}\n\n` +
       `Arrival and departure\nNo later than 24 hours before your arrival, our contact person in Punta Prima will get in touch to arrange a time. They will welcome you in person, give you the key and be your point of contact during your stay. The times of 3 pm and 10 am are fixed. If you arrive very late or leave very early, just let us know and we will find a solution together.\n\n` +
       `${gegevensAlinea(b)}Costs and payment\nRent: ${euroEn(b.huur)}\nFinal cleaning: ${euroEn(b.schoonmaak)}${kortingTekst(b, true)}\nTotal: ${euroEn(totaal(b))}\nSecurity deposit: ${euroEn(b.borg)}\nElectricity: ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh included\n\n${betalenEn}\n\n` +
-      (f ? factuurBlok(b, f) + "\n\n" : "") +
       `Good to know\nThe penthouse is for the guests you have stated. Extra guests, late departure and extra electricity use are settled with the security deposit. Everything is set out in our rental terms, ${voorwaarden}:\n${site}/huurvoorwaarden?lang=en\n\n` +
       `Any questions? Just send us an email. See you soon in Punta Prima!\n\n`
     : `${groet}Thank you for your request for Casa Tinto de Verano from ${datumEn(b.aankomst)} to ${datumEn(b.vertrek)}. Unfortunately we are unable to reserve this period for you.\n\nPerhaps another period suits you? You can see the available dates at ${site}/prijzen?lang=en\n\nWe hope to welcome you in Punta Prima another time.\n\n`;
@@ -668,8 +663,23 @@ function herinneringInhoud(b) {
   const onderwerp = en ? `Reminder: ${alles ? "payment" : "balance"} for your stay at Casa Tinto de Verano` : `Herinnering: ${alles ? "betaling" : "restant"} voor je verblijf in Casa Tinto de Verano`;
   return { onderwerp, tekst };
 }
+// De factuurmail: korte uitleg over het betalen, met het factuurvak en de knop naar de factuur.
+function factuurInhoud(b) {
+  const en = b.taal === "en", f = factuurBij(b), dt = en ? datumEn : (iso) => datum(iso, true);
+  const twee = f && (f.gegevens.termijnen || []).length === 2;
+  const tekst = en
+    ? `Dear ${b.naam || "guest"},\n\nPlease find the invoice for your stay at Casa Tinto de Verano from ${dt(b.aankomst)} to ${dt(b.vertrek)} below. ` +
+      (twee ? "You pay in two parts: 30% within 7 days, and the balance with the security deposit no later than 8 weeks before arrival." : "As your arrival is within 8 weeks, you pay the full amount including the security deposit in one go, straight after receiving this invoice.") +
+      `\n\n${f ? factuurBlok(b, f) : ""}\n\nAny questions about the invoice or the payment? Simply reply to this email.`
+    : `Beste ${b.naam || "gast"},\n\nHierbij ontvang je de factuur voor je verblijf in Casa Tinto de Verano van ${dt(b.aankomst)} tot en met ${dt(b.vertrek)}. ` +
+      (twee ? "Je betaalt in twee delen: 30% binnen 7 dagen, en het restant met de borg uiterlijk 8 weken voor aankomst." : "Omdat je aankomst binnen 8 weken is, betaal je het volledige bedrag met de borg in één keer, direct na ontvangst van deze factuur.") +
+      `\n\n${f ? factuurBlok(b, f) : ""}\n\nHeb je een vraag over de factuur of de betaling? Beantwoord dan gewoon deze mail.`;
+  const onderwerp = en ? `Invoice ${f ? f.nummer : ""} for your stay at Casa Tinto de Verano` : `Factuur ${f ? f.nummer : ""} voor je verblijf in Casa Tinto de Verano`;
+  return { onderwerp, tekst };
+}
 function mailInhoud(b, soort) {
   if (soort === "herinnering") return herinneringInhoud(b);
+  if (soort === "factuur") return factuurInhoud(b);
   if (b.taal === "en") return mailInhoudEn(b, soort);
   const groet = `Beste ${b.naam || "gast"},\n\n`;
   // Betaaltermijnen zoals in de huurvoorwaarden: aanbetaling binnen 7 dagen, restant en borg uiterlijk 8 weken voor aankomst.
@@ -685,17 +695,12 @@ function mailInhoud(b, soort) {
     ? "waarmee je bij je aanvraag akkoord bent gegaan"
     : `waarmee je akkoord gaat als je ${uiterlijkIso <= D.vandaag ? "de factuur" : "de aanbetaling"} betaalt`;
   const f = factuurBij(b);
-  const betalenNl = f
-    ? ((f.gegevens.termijnen || []).length === 2
-      ? "Hierbij ontvang je de factuur. Je betaalt in twee delen: 30% binnen 7 dagen, en het restant met de borg uiterlijk 8 weken voor aankomst. De bedragen en datums staan hieronder."
-      : "Hierbij ontvang je de factuur. Omdat je aankomst binnen 8 weken is, betaal je het volledige bedrag met de borg in één keer, direct na ontvangst. Het bedrag staat hieronder.")
-    : betalen;
+  const betalenNl = f ? "De factuur ontvang je in een aparte mail." : betalen;
   const tekst = soort === "bevestig"
     ? `${groet}Wat leuk dat je komt! Je reservering van Casa Tinto de Verano is bevestigd. We kijken ernaar uit je te verwelkomen in Punta Prima.\n\n` +
       `Je verblijf\nAankomst: ${datum(b.aankomst, true)}, vanaf 15:00\nVertrek: ${datum(b.vertrek, true)}, voor 10:00\nGezelschap: ${gezelschap(b)}\n\n` +
       `Aankomst en vertrek\nUiterlijk 24 uur voor je aankomst neemt onze contactpersoon in Punta Prima contact met je op om een tijd af te spreken. Die ontvangt je persoonlijk, geeft je de sleutel en is tijdens je verblijf je aanspreekpunt. De tijden van 15:00 en 10:00 staan vast. Kom je heel laat aan of vertrek je heel vroeg, laat het ons dan weten, dan zoeken we samen een oplossing.\n\n` +
       `${gegevensAlinea(b)}Kosten en betalen\nHuur: ${euro(b.huur)}\nEindschoonmaak: ${euro(b.schoonmaak)}${kortingTekst(b, false)}\nTotaal: ${euro(totaal(b))}\nBorg: ${euro(b.borg)}\nStroom: ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh inbegrepen\n\n${betalenNl}\n\n` +
-      (f ? factuurBlok(b, f) + "\n\n" : "") +
       `Goed om te weten\nHet penthouse is voor de personen die je hebt opgegeven. Extra gasten, te laat vertrekken en meerverbruik van stroom verrekenen we met de borg. Alles staat in onze huurvoorwaarden, ${voorwaarden}:\n${link}\n\n` +
       `Heb je nog vragen? Mail ons gerust. Tot snel in Punta Prima!\n\n`
     : `${groet}Bedankt voor je aanvraag voor Casa Tinto de Verano van ${datum(b.aankomst, true)} t/m ${datum(b.vertrek, true)}. Helaas kunnen we deze periode niet voor je reserveren.\n\nMisschien past een andere periode? De vrije data bekijk je op https://www.casatintodeverano.com/prijzen\n\nWe hopen je in de toekomst alsnog te mogen verwelkomen in Punta Prima.\n\n`;
@@ -713,12 +718,9 @@ function openMailprogramma(b, inhoud) {
 }
 function openMail(b, soort) {
   if (!b.email) return;
-  // Bij een bevestiging hoort de factuur: bestaat die nog niet, dan eerst het factuurvenster (met de kortingsknop).
-  if (soort === "bevestig" && b.status === "bevestigd" && !factuurBij(b) && !openMail.zonderFactuur)
-    return factuurVenster(b, () => { const nieuw = D.boekingen.find((x) => x.id === b.id) || b; openMail(nieuw, "bevestig"); }, true);
   const inhoud = mailInhoud(b, soort);
   if (!D.mailVersturen) return openMailprogramma(b, inhoud);
-  const TITELS = { bevestig: "Bevestiging aan ", afwijs: "Afwijzing aan ", herinnering: "Betaalherinnering aan " };
+  const TITELS = { bevestig: "Bevestiging aan ", afwijs: "Afwijzing aan ", herinnering: "Betaalherinnering aan ", factuur: "Factuur aan " };
   formulier((TITELS[soort] || "Mail aan ") + (b.naam || "de gast") + (b.taal === "en" ? " (in het Engels)" : ""), [
     { naam: "onderwerp", label: "Onderwerp", breed: true },
     { naam: "tekst", label: "Bericht (je handtekening met logo komt er vanzelf onder)", type: "textarea", rijen: 16, breed: true }
@@ -726,6 +728,7 @@ function openMail(b, soort) {
   async (w) => {
     await api("beheer/mail", "POST", { aan: b.email, onderwerp: w.onderwerp, tekst: w.tekst, taal: b.taal });
     if (soort === "herinnering") await api(`beheer/boeking/${b.id}/betaling`, "POST", { herinnerd: true });
+    if (soort === "factuur") await api(`beheer/boeking/${b.id}/betaling`, "POST", { factuur_gemaild: true });
     alert("De mail is verstuurd naar " + b.email + ". Een kopie staat in je eigen inbox.");
   },
   (inv, form) => {
@@ -749,6 +752,14 @@ function betaalPil(b, f) {
 function betaalSeintjes() {
   const items = [];
   for (const b of D.boekingen) {
+    if (b.status === "bevestigd" && b.vertrek >= D.vandaag && !b.betaald) {
+      const f = factuurBij(b);
+      if (!f) items.push(h("li", null, h("div", null, h("b", null, `Nog geen factuur voor ${b.naam || "gast"}`), h("div", { class: "klein-tekst" }, `Verblijf ${periode(b)}`)),
+        h("div", { class: "acties" }, h("button", { type: "button", class: "klein", onclick: () => factuurVenster(b) }, "Maak factuur"))));
+      else if (!b.factuur_gemaild && b.email) items.push(h("li", null, h("div", null, h("b", null, `Factuur ${f.nummer} nog niet gemaild aan ${b.naam || "gast"}`), h("div", { class: "klein-tekst" }, `Verblijf ${periode(b)}`)),
+        h("div", { class: "acties" }, h("button", { type: "button", class: "klein", onclick: () => openMail(b, "factuur") }, "Mail factuur"),
+          h("button", { type: "button", class: "klein licht", title: "Bijvoorbeeld als je hem zelf al als pdf hebt gestuurd", onclick: () => doe(() => api(`beheer/boeking/${b.id}/betaling`, "POST", { factuur_gemaild: true })) }, "Al verstuurd"))));
+    }
     const st = betaalStand(b);
     if (!st) continue;
     const knopHerinner = b.email ? h("button", { type: "button", class: "klein", onclick: () => openMail(b, "herinnering") }, "Stuur herinnering") : null;
@@ -764,7 +775,7 @@ function betaalSeintjes() {
     }
   }
   if (!items.length) return null;
-  return h("div", { class: "seintjes" }, h("h2", null, "Betalingen om op te letten"),
+  return h("div", { class: "seintjes" }, h("h2", null, "Facturen en betalingen om op te letten"),
     h("p", { class: "klein-tekst" }, "Een herinnering gaat alleen naar de gast als je op Stuur herinnering klikt. Je ziet de mail eerst."),
     h("ul", null, items));
 }
@@ -861,6 +872,7 @@ const VIEWS = {
         h("td", { class: "bedrag" }, b.status === "geblokkeerd" ? "" : euro(totaal(b))),
         h("td", null, b.status === "bevestigd" ? betaalPil(b, f) : ""),
         h("td", null, h("div", { class: "acties" },
+          b.status === "bevestigd" && f && b.email ? h("button", { type: "button", class: "klein" + (b.factuur_gemaild ? " licht" : ""), title: b.factuur_gemaild ? `Gemaild op ${datum(b.factuur_gemaild)}` : "Nog niet gemaild", onclick: () => openMail(b, "factuur") }, b.factuur_gemaild ? "Factuur opnieuw mailen" : "Mail factuur") : null,
           b.status === "bevestigd" && (f ? h("button", { type: "button", class: "klein licht", onclick: () => toonFactuur(f) }, "Factuur " + f.nummer)
             : h("button", { type: "button", class: "klein", onclick: () => factuurVenster(b) }, "Maak factuur")),
           b.status === "bevestigd" && b.email ? h("button", { type: "button", class: "klein licht", onclick: () => openMail(b, "bevestig") }, "Mail bevestiging") : null,
