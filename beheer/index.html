@@ -241,7 +241,7 @@ dialog form { display: grid; gap: 1rem; padding: 1.5rem; }
 </div>
 
 <script type="module">
-import { huurprijs, nachten, isDatum, SCHOONMAAK, BORG, AANBETALING, RESTANT_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF } from "../src/prijzen.js";
+import { huurprijs, nachten, isDatum, SCHOONMAAK, BORG, AANBETALING, RESTANT_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, MAX_PERSONEN } from "../src/prijzen.js";
 import { tekenFactuur } from "../src/factuur.js";
 
 const $ = (s) => document.querySelector(s);
@@ -540,6 +540,17 @@ function boekingFormulier(b, nieuw) {
           inv.huur.value = huurprijs(a, v);
         }
       };
+      // Maximaal 4 personen: volwassenen en kinderen samen.
+      const personenFout = h("p", { class: "fout breed", style: "margin:0" });
+      inv.kinderen.closest("label").after(personenFout);
+      const telPersonen = () => {
+        inv.volwassenen.max = String(MAX_PERSONEN - (+inv.kinderen.value || 0));
+        inv.kinderen.max = String(MAX_PERSONEN - (+inv.volwassenen.value || 0));
+        const te = (+inv.volwassenen.value || 0) + (+inv.kinderen.value || 0) > MAX_PERSONEN;
+        personenFout.textContent = te ? `Het penthouse is voor maximaal ${MAX_PERSONEN} personen, volwassenen en kinderen samen.` : "";
+        form.querySelector("[type=submit]").disabled = te;
+      };
+      inv.volwassenen.addEventListener("input", telPersonen); inv.kinderen.addEventListener("input", telPersonen); telPersonen();
       inv.huur.addEventListener("input", () => { huurAangeraakt = true; });
       form.addEventListener("input", werk);
       werk();

@@ -1,7 +1,7 @@
 import { db, json, veilig, vandaag, tekst, getal, overlapt, agendaSleutel, Melding, adresBlok, nieuweCode, factuurLink } from "../../../src/lib.js";
 import { maakGastmail } from "../../../src/gastmail.js";
 import { zorgVoorLinks, dagelijks, linkVoor } from "../../../src/registratie.js";
-import { isDatum, nachten, naarTijd, naarIso, AANBETALING, RESTANT_DAGEN, BORG_TERUG_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, btwDeel } from "../../../src/prijzen.js";
+import { isDatum, nachten, naarTijd, naarIso, AANBETALING, RESTANT_DAGEN, BORG_TERUG_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, btwDeel, MAX_PERSONEN } from "../../../src/prijzen.js";
 
 // Korting bij een boeking: een bedrag in euro's en een korte omschrijving voor op de factuur. Leeg of 0 = geen korting.
 function leesKorting(b) {
@@ -22,6 +22,7 @@ function leesGezelschap(b) {
   const volwassenen = heeft(b.volwassenen) ? Math.max(0, Math.trunc(+b.volwassenen) || 0) : null;
   const kinderen = heeft(b.kinderen) ? Math.max(0, Math.trunc(+b.kinderen) || 0) : null;
   const personen = volwassenen == null && kinderen == null ? Math.trunc(+b.personen) || null : (volwassenen || 0) + (kinderen || 0);
+  if (personen > MAX_PERSONEN) throw new Melding(`Het penthouse is voor maximaal ${MAX_PERSONEN} personen (volwassenen en kinderen samen).`);
   return { volwassenen, kinderen, personen, leeftijden: tekst(b.leeftijden, 60) };
 }
 
