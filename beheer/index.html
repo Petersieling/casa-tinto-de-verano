@@ -824,9 +824,9 @@ const VIEWS = {
     const velden = [
       ["afzender_naam", "Je naam (afzender op de factuur)"], ["afzender_adres", "Je adres", true], ["afzender_email", "E-mail"], ["afzender_telefoon", "Telefoon"],
       ["afzender_nummer", "Fiscaal nummer (bijvoorbeeld NIE of NIF), als dat op de factuur moet"], ["iban", "IBAN"], ["iban_naam", "Rekening op naam van"],
-      ["btw_regel", "Btw-regel op de factuur", true], ["betaal_tekst", "Betaalinstructie onderaan de factuur", true],
-      ["btw_regel_en", "Btw-regel op een Engelse factuur", true], ["betaal_tekst_en", "Betaalinstructie onderaan een Engelse factuur", true],
-      ["btw_regel_iva", "Btw-regel op een factuur met IVA (verblijf vanaf 1 december 2026)", true], ["btw_regel_iva_en", "Btw-regel op een Engelse factuur met IVA", true],
+      ["btw_regel", "Btw-regel op een factuur zonder IVA (alleen bij een verblijf van meer dan 30 nachten)", true], ["betaal_tekst", "Betaalinstructie onderaan de factuur", true],
+      ["btw_regel_en", "Btw-regel op een Engelse factuur zonder IVA (meer dan 30 nachten)", true], ["betaal_tekst_en", "Betaalinstructie onderaan een Engelse factuur", true],
+      ["btw_regel_iva", "Btw-regel op een factuur met IVA (verblijf tot en met 30 nachten, de normale situatie)", true], ["btw_regel_iva_en", "Btw-regel op een Engelse factuur met IVA", true],
       ["verblijf_adres", "Adres van het penthouse (komt alleen op de factuur, niet op de website)", true]
     ];
     const standaard = { btw_regel: "Verhuur vrijgesteld van IVA.", betaal_tekst: "Bedankt voor je reservering. We wensen je een fijn verblijf.",
