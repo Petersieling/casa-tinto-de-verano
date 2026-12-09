@@ -62,6 +62,9 @@ main { padding-block: 1.75rem 4rem; display: grid; gap: 1.5rem; }
 .kaart .bericht { background: var(--panel); border-radius: .4rem; padding: .6rem .75rem; white-space: pre-wrap; font-size: .95rem; }
 .acties { display: flex; flex-wrap: wrap; gap: .4rem; }
 .klein-tekst { font-size: .875rem; color: var(--muted); }
+.fk-tabel { width: 100%; border-collapse: collapse; margin: .6rem 0 1rem; }
+.fk-tabel td { padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.fk-tabel td.bedrag { text-align: right; white-space: nowrap; }
 .gg-ses { display: flex; align-items: center; justify-content: space-between; gap: .8rem 1rem; flex-wrap: wrap; margin: .2rem 0 1rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: .92rem; }
 .gg { padding: 1.5rem; display: grid; gap: .6rem; } .gg p { margin: 0; } .gg .onder { margin-top: .6rem; } .gg-lijst { display: grid; gap: .75rem; margin-top: .75rem; }
 .gg-gast { border: 1px solid var(--line); border-radius: .5rem; padding: .75rem .9rem; margin-top: .75rem; }
@@ -300,6 +303,56 @@ async function laad() {
   $("#login").hidden = true; $("#app").hidden = false;
   render();
 }
+// Venster bij "Maak factuur": overzicht van de bedragen, met optioneel een korting.
+function factuurVenster(b) {
+  const dlg = $("#dlg"), foutEl = h("p", { class: "fout", role: "alert" });
+  let open = (b.korting || 0) > 0;
+  const bedrag = h("input", { id: "fk-bedrag", type: "number", min: "0", step: "0.01", value: b.korting > 0 ? b.korting : "" });
+  const omschr = h("input", { id: "fk-omschrijving", type: "text", maxLength: 80, value: b.korting_omschrijving || "" });
+  const procent = h("input", { type: "number", min: "0", max: "100", step: "1", placeholder: "%", style: "width:5.5rem" });
+  const totaalEl = h("b"), kortingRij = h("tr", null, h("td", null, ""), h("td", { class: "bedrag" }, ""));
+  const korting = () => Math.max(0, Math.round((+bedrag.value || 0) * 100) / 100);
+  const reken = () => {
+    const k = open ? korting() : 0;
+    kortingRij.hidden = !k;
+    kortingRij.children[0].textContent = omschr.value || "Korting";
+    kortingRij.children[1].textContent = "-" + euro(k);
+    totaalEl.textContent = euro((b.huur || 0) + (b.schoonmaak || 0) - k);
+  };
+  const velden = h("div", { class: "velden" },
+    h("label", { for: "fk-bedrag" }, "Korting (€)", bedrag),
+    h("label", { for: "fk-omschrijving" }, "Omschrijving op de factuur", omschr),
+    h("div", { class: "breed klein-tekst", style: "display:flex;gap:.6rem;align-items:center;flex-wrap:wrap" }, "Of reken uit als percentage van de huur:", procent,
+      h("button", { type: "button", class: "licht", onclick: () => { bedrag.value = ""; omschr.value = ""; procent.value = ""; open = false; toon(); } }, "Korting weghalen")));
+  const knop = h("button", { type: "button", class: "licht", onclick: () => { open = true; toon(); bedrag.focus(); } }, "+ Korting toevoegen");
+  const toon = () => { velden.hidden = !open; knop.hidden = open; reken(); };
+  procent.addEventListener("input", () => {
+    const p = Math.min(100, Math.max(0, +procent.value || 0));
+    bedrag.value = p ? (Math.round((b.huur || 0) * p) / 100).toFixed(2) : "";
+    if (p && (!omschr.value || /^Korting \d+%$/.test(omschr.value))) omschr.value = `Korting ${p}%`;
+    reken();
+  });
+  bedrag.addEventListener("input", reken); omschr.addEventListener("input", reken);
+  const form = h("form", { onsubmit: async (e) => {
+    e.preventDefault(); foutEl.textContent = "";
+    try {
+      await api("beheer/factuur", "POST", { boeking_id: b.id, korting: open ? korting() : 0, korting_omschrijving: open ? omschr.value : "" });
+      dlg.close(); await laad();
+    } catch (err) { foutEl.textContent = err.message; }
+  } },
+    h("h2", null, "Factuur maken"),
+    h("p", { class: "klein-tekst" }, `${b.naam || "Gast"} · ${periode(b)} · ${nachten(b.aankomst, b.vertrek)} nachten`),
+    h("table", { class: "fk-tabel" }, h("tbody", null,
+      h("tr", null, h("td", null, "Huur"), h("td", { class: "bedrag" }, euro(b.huur))),
+      h("tr", null, h("td", null, "Eindschoonmaak"), h("td", { class: "bedrag" }, euro(b.schoonmaak))),
+      kortingRij,
+      h("tr", null, h("td", null, h("b", null, "Totaal verblijf")), h("td", { class: "bedrag" }, totaalEl)),
+      h("tr", null, h("td", null, "Borg"), h("td", { class: "bedrag" }, euro(b.borg))))),
+    knop, velden, foutEl,
+    h("div", { class: "onder" }, h("button", { type: "button", class: "licht", onclick: () => dlg.close() }, "Annuleren"), h("button", { type: "submit" }, "Factuur maken")));
+  dlg.replaceChildren(form); toon(); dlg.showModal();
+}
+
 async function doe(fn) {
   try { await fn(); await laad(); return true; } catch (e) { alert(e.message); return false; }
 }
@@ -690,7 +743,7 @@ const VIEWS = {
           onclick: () => doe(() => api("beheer/boeking/" + b.id, "PUT", { ...b, betaald: !b.betaald })) }, b.betaald ? "Betaald" : "Niet betaald") : ""),
         h("td", null, h("div", { class: "acties" },
           b.status === "bevestigd" && (f ? h("button", { type: "button", class: "klein licht", onclick: () => toonFactuur(f) }, "Factuur " + f.nummer)
-            : h("button", { type: "button", class: "klein", onclick: () => doe(() => api("beheer/factuur", "POST", { boeking_id: b.id })) }, "Maak factuur")),
+            : h("button", { type: "button", class: "klein", onclick: () => factuurVenster(b) }, "Maak factuur")),
           b.status === "bevestigd" && b.email ? h("button", { type: "button", class: "klein licht", onclick: () => openMail(b, "bevestig") }, "Mail bevestiging") : null,
           b.status === "bevestigd" && (D.registraties || {})[b.id] ? h("button", { type: "button", class: "klein licht", onclick: () => toonGastgegevens(b) }, "Gastgegevens") : null,
           h("button", { type: "button", class: "klein licht", onclick: () => boekingFormulier(b, false) }, "Bewerken"),

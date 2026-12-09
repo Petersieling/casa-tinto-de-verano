@@ -231,6 +231,12 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
     const bo = await d.prepare("SELECT * FROM boekingen WHERE id = ?").bind(Math.trunc(+b.boeking_id) || 0).first();
     if (!bo || bo.status !== "bevestigd") throw new Melding("Een factuur maak je van een bevestigde boeking.");
     if (await d.prepare("SELECT id FROM facturen WHERE boeking_id = ?").bind(bo.id).first()) throw new Melding("Voor deze boeking bestaat al een factuur.", 409);
+    // Korting kan ook direct bij het maken van de factuur worden opgegeven; die wordt dan bij de boeking bewaard.
+    if ("korting" in b) {
+      const k = leesKorting({ ...b, huur: bo.huur, schoonmaak: bo.schoonmaak });
+      await d.prepare("UPDATE boekingen SET korting = ?, korting_omschrijving = ? WHERE id = ?").bind(k.bedrag, k.omschrijving, bo.id).run();
+      bo.korting = k.bedrag; bo.korting_omschrijving = k.omschrijving;
+    }
     const klant = bo.klant_id ? await d.prepare("SELECT * FROM klanten WHERE id = ?").bind(bo.klant_id).first() : null;
     const ins = Object.fromEntries((await d.prepare("SELECT * FROM instellingen").all()).results.map((r) => [r.sleutel, r.waarde]));
     if (!ins.afzender_naam) throw new Melding("Vul eerst je afzendergegevens in bij Instellingen.");
