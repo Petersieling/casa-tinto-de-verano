@@ -556,8 +556,6 @@ Choose your departure day
 Vul je aankomst- en vertrekdatum in als dag-maand-jaar, of tik ze aan in de kalender. Het minimale verblijf is 10 nachten.
 Enter your arrival and departure dates as day-month-year, or tap them in the calendar. The minimum stay is 10 nights.
 
-Naam
-Name
 
 E-mailadres
 Email address
@@ -988,8 +986,8 @@ Your message appears after we have read it. Your name and your message will be s
 privacyverklaring
 privacy statement
 
-Versie van 24 oktober 2026
-Version of 24 October 2026
+Versie van 10 december 2026
+Version of 10 December 2026
 
 Een paar dagen voor je aankomst, en uiterlijk 24 uur van tevoren, neemt onze contactpersoon in Punta Prima contact met je op om een tijd voor het inchecken af te spreken. Ook het uitchecken spreek je met onze contactpersoon af.
 A few days before your arrival, and no later than 24 hours beforehand, our contact person in Punta Prima will get in touch to arrange a time for check-in. You also arrange check-out with our contact person.
@@ -1315,8 +1313,8 @@ your name, when you stayed (if you fill it in), the number of stars and your mes
 Tegen misbruik:
 Against misuse:
 
-bij een aanvraag of een gastenboekbericht slaan we kort je IP-adres op, zodat we spam kunnen tegenhouden. Dat IP-adres wissen we automatisch na 24 uur.
-when you send a request or a guestbook message we briefly store your IP address so we can stop spam. We delete that IP address automatically after 24 hours.
+bij een aanvraag, een bericht of een gastenboekbericht slaan we kort je IP-adres op, zodat we spam kunnen tegenhouden. Dat IP-adres wissen we automatisch na 24 uur.
+when you send a request, a message or a guestbook message we briefly store your IP address so we can stop spam. We delete that IP address automatically after 24 hours.
 
 Waarvoor wij ze gebruiken
 What we use them for
@@ -1640,8 +1638,8 @@ If you leave later than 10:00 without having arranged this with us, we will char
 Langer verblijven?
 Staying longer?
 
-Voor een verblijf van 4 weken of langer maken we graag een prijs op maat. Mail ons op
-For a stay of 4 weeks or more, we are happy to offer a tailored price. Email us at
+Voor een verblijf van 31 nachten of langer maken we graag een prijs op maat. Mail ons op
+For a stay of 31 nights or more, we are happy to offer a tailored price. Email us at
 
 Kies leeftijd…
 Choose age…
@@ -2105,3 +2103,31 @@ Fitness room
 
 klein, voor alle bewoners
 small, for all residents
+
+Vragen?
+Questions?
+
+Stuur ons een bericht
+Send us a message
+
+Twijfel je nog of wil je iets weten over het penthouse of je verblijf? Stuur ons gerust een bericht. We antwoorden zo snel mogelijk.
+Still deciding, or would you like to know more about the penthouse or your stay? Feel free to send us a message. We will reply as soon as possible.
+
+Naam
+Name
+
+
+We gebruiken je gegevens alleen om je te antwoorden. Lees de
+We only use your details to reply to you. Read the
+
+Verstuur bericht
+Send message
+
+Bij een vraag via het berichtenvak:
+For a question via the message form:
+
+je naam, je e-mailadres en je bericht. Dat bericht komt als e-mail bij ons binnen, zodat we je kunnen antwoorden. We bewaren het niet op de website.
+your name, your email address and your message. The message reaches us as an email so that we can reply to you. We do not store it on the website.
+
+Versie van 24 oktober 2026
+Version of 24 October 2026

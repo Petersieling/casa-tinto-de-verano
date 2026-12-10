@@ -241,7 +241,7 @@ dialog form { display: grid; gap: 1rem; padding: 1.5rem; }
 </div>
 
 <script type="module">
-import { huurprijs, nachten, isDatum, SCHOONMAAK, BORG, AANBETALING, RESTANT_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, MAX_PERSONEN } from "../src/prijzen.js";
+import { huurprijs, nachten, isDatum, SCHOONMAAK, BORG, AANBETALING, RESTANT_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, MAX_PERSONEN, BORG_TERUG_DAGEN } from "../src/prijzen.js";
 import { tekenFactuur } from "../src/factuur.js";
 
 const $ = (s) => document.querySelector(s);
@@ -674,6 +674,90 @@ function herinneringInhoud(b) {
   const onderwerp = en ? `Reminder: ${alles ? "payment" : "balance"} for your stay at Casa Tinto de Verano` : `Herinnering: ${alles ? "betaling" : "restant"} voor je verblijf in Casa Tinto de Verano`;
   return { onderwerp, tekst };
 }
+// ---- Na vertrek: borg afrekenen en bedankmail ----
+function borgAfrekening(b) {
+  const inbegrepen = kwhInbegrepen(b.aankomst, b.vertrek);
+  const heeftMeter = b.meter_aankomst != null && b.meter_vertrek != null && b.meter_vertrek >= b.meter_aankomst;
+  const verbruik = heeftMeter ? Math.round((b.meter_vertrek - b.meter_aankomst) * 10) / 10 : null;
+  const meer = heeftMeter ? Math.max(0, Math.round((verbruik - inbegrepen) * 10) / 10) : 0;
+  const stroom = Math.round(meer * KWH_PRIJS * 100) / 100;
+  let inhoudingen = []; try { inhoudingen = JSON.parse(b.borg_inhoudingen || "[]"); } catch { }
+  const af = stroom + inhoudingen.reduce((t, x) => t + (x.bedrag || 0), 0);
+  return { inbegrepen, heeftMeter, verbruik, meer, stroom, inhoudingen, terug: Math.round(((b.borg || 0) - af) * 100) / 100 };
+}
+const kwhTekst = (n, en) => String(n).replace(".", en ? "." : ",");
+function borgInhoud(b) {
+  const en = b.taal === "en", a = borgAfrekening(b), eu = en ? euroEn : euro;
+  const regels = [en ? "Security deposit settlement" : "Afrekening borg", `${en ? "Security deposit" : "Borg"}: ${eu(b.borg)}`];
+  if (a.heeftMeter) {
+    regels.push(en ? `Electricity: ${kwhTekst(a.verbruik, en)} kWh used, ${a.inbegrepen} kWh included` : `Stroom: ${kwhTekst(a.verbruik, en)} kWh verbruikt, ${a.inbegrepen} kWh inbegrepen`);
+    if (a.meer > 0) regels.push(`${en ? "Additional use" : "Meerverbruik"}: ${kwhTekst(a.meer, en)} kWh × ${eu(KWH_PRIJS)} = -${eu(a.stroom)}`);
+  }
+  for (const x of a.inhoudingen) regels.push(`${x.omschrijving}: -${eu(x.bedrag)}`);
+  regels.push(`${en ? "To be refunded" : "Terug te storten"}: ${eu(Math.max(0, a.terug))}`);
+  const tekst = en
+    ? `Dear ${b.naam || "guest"},\n\nThank you again for your stay! Below you will find the settlement of your security deposit.\n\n${regels.join("\n")}\n\n` +
+      (a.terug > 0 ? `We will refund ${eu(a.terug)} within a few days to the account you paid from.` : a.terug < 0 ? `The costs are ${eu(-a.terug)} higher than the deposit. We will send you a separate request for this amount.` : "The full deposit has been used for the costs above.") +
+      `\n\nAny questions about the settlement? Simply reply to this email.`
+    : `Beste ${b.naam || "gast"},\n\nNogmaals bedankt voor je verblijf! Hieronder vind je de afrekening van je borg.\n\n${regels.join("\n")}\n\n` +
+      (a.terug > 0 ? `We storten ${eu(a.terug)} binnen een paar dagen terug op de rekening waarvan je hebt betaald.` : a.terug < 0 ? `De kosten zijn ${eu(-a.terug)} hoger dan de borg. Voor dat bedrag sturen we je een apart verzoek.` : "De hele borg is gebruikt voor de kosten hierboven.") +
+      `\n\nHeb je een vraag over de afrekening? Beantwoord dan gewoon deze mail.`;
+  return { onderwerp: en ? "Settlement of your security deposit · Casa Tinto de Verano" : "Afrekening van je borg · Casa Tinto de Verano", tekst };
+}
+function bedankInhoud(b) {
+  const en = b.taal === "en";
+  const tekst = en
+    ? `Dear ${b.naam || "guest"},\n\nThank you for staying with us at Casa Tinto de Verano! We hope you enjoyed the sun, the roof terrace and Punta Prima, and that you had a good journey home.\n\nWould you help us?\nCould you write a few words in our guestbook? Future guests find it very helpful, and we love reading it too. It only takes a minute:\nhttps://www.casatintodeverano.com/gastenboek?lang=en\n\nYour security deposit\nWe will refund your deposit within 14 days of your departure. You will receive a separate message about it.\n\nWe hope to welcome you again! Would you like to come back? Simply book again through our website.`
+    : `Beste ${b.naam || "gast"},\n\nBedankt dat je bij ons in Casa Tinto de Verano hebt verbleven! We hopen dat je hebt genoten van de zon, het dakterras en Punta Prima, en dat je goed thuis bent gekomen.\n\nWil je ons helpen?\nZou je een paar woorden in ons gastenboek willen schrijven? Toekomstige gasten hebben daar veel aan, en wij lezen het zelf ook heel graag. Het kost je maar een minuut:\nhttps://www.casatintodeverano.com/gastenboek\n\nJe borg\nBinnen 14 dagen na je vertrek storten we de borg terug. Je krijgt daar nog een bericht over.\n\nGraag tot een volgende keer! Wil je nog eens komen? Reserveer dan gewoon weer via onze website.`;
+  return { onderwerp: en ? "Thank you for your stay at Casa Tinto de Verano" : "Bedankt voor je verblijf in Casa Tinto de Verano", tekst };
+}
+// Venster om de borg af te rekenen: meterstanden, eventuele inhoudingen, mail aan de gast en terugbetaald.
+function borgVenster(b) {
+  const dlg = $("#dlg"), foutEl = h("p", { class: "fout", role: "alert" });
+  const mA = h("input", { id: "bg-aankomst", type: "number", step: "0.1", min: "0", value: b.meter_aankomst ?? "" });
+  const mV = h("input", { id: "bg-vertrek", type: "number", step: "0.1", min: "0", value: b.meter_vertrek ?? "" });
+  let inh = []; try { inh = JSON.parse(b.borg_inhoudingen || "[]"); } catch { }
+  const lijst = h("div", { class: "breed", style: "display:grid;gap:.5rem" });
+  const rij = (x = { omschrijving: "", bedrag: "" }) => {
+    const o = h("input", { type: "text", maxLength: 80, placeholder: "Omschrijving, bijv. extra schoonmaak", value: x.omschrijving }), bd = h("input", { type: "number", step: "0.01", min: "0", placeholder: "€", value: x.bedrag || "", style: "width:7rem" });
+    const r = h("div", { class: "inhouding", style: "display:flex;gap:.5rem;align-items:center" }, o, bd, h("button", { type: "button", class: "klein licht", onclick: () => { r.remove(); reken(); } }, "Weg"));
+    o.addEventListener("input", reken); bd.addEventListener("input", reken); lijst.append(r);
+  };
+  inh.forEach(rij);
+  const tabel = h("table", { class: "fk-tabel" }), uitleg = h("p", { class: "klein-tekst" });
+  const lees = () => ({ ...b, meter_aankomst: mA.value === "" ? null : +mA.value, meter_vertrek: mV.value === "" ? null : +mV.value,
+    borg_inhoudingen: JSON.stringify([...lijst.querySelectorAll(".inhouding")].map((r) => { const [o, bd] = r.querySelectorAll("input"); return { omschrijving: o.value.trim(), bedrag: +bd.value || 0 }; }).filter((x) => x.omschrijving && x.bedrag > 0)) });
+  function reken() {
+    const a = borgAfrekening(lees());
+    const rijen = [["Borg", euro(b.borg)]];
+    if (a.heeftMeter) rijen.push([`Stroom: ${kwhTekst(a.verbruik)} kWh verbruikt, ${a.inbegrepen} kWh inbegrepen` + (a.meer > 0 ? ` · meerverbruik ${kwhTekst(a.meer)} kWh × ${euro(KWH_PRIJS)}` : ""), a.meer > 0 ? "-" + euro(a.stroom) : euro(0)]);
+    for (const x of a.inhoudingen) rijen.push([x.omschrijving, "-" + euro(x.bedrag)]);
+    rijen.push([a.terug < 0 ? "Gast moet bijbetalen" : "Terug te storten", euro(Math.abs(a.terug)), true]);
+    tabel.replaceChildren(h("tbody", null, rijen.map(([l, w, vet]) => h("tr", null, h("td", null, vet ? h("b", null, l) : l), h("td", { class: "bedrag" }, vet ? h("b", null, w) : w)))));
+    uitleg.textContent = a.heeftMeter ? "" : `Vul de meterstanden in om het stroomverbruik te verrekenen. Inbegrepen bij dit verblijf: ${a.inbegrepen} kWh.`;
+  }
+  [mA, mV].forEach((x) => x.addEventListener("input", reken));
+  const bewaar = async (extra = {}) => {
+    const l = lees();
+    await api(`beheer/boeking/${b.id}/betaling`, "POST", { meter_aankomst: l.meter_aankomst ?? "", meter_vertrek: l.meter_vertrek ?? "", inhoudingen: JSON.parse(l.borg_inhoudingen), ...extra });
+    await laad(); return D.boekingen.find((x) => x.id === b.id) || l;
+  };
+  const doeVenster = (fn) => async () => { foutEl.textContent = ""; try { await fn(); } catch (e) { foutEl.textContent = e.message; } };
+  const form = h("form", { onsubmit: (e) => { e.preventDefault(); doeVenster(async () => { if (!confirm(`Borg van ${b.naam || "de gast"} als terugbetaald aanvinken?`)) return; await bewaar({ borg_terug: true }); dlg.close(); render(); })(); } },
+    h("h2", null, "Borg afrekenen"),
+    h("p", { class: "klein-tekst" }, `${b.naam || "Gast"} · ${periode(b)} · ${nachten(b.aankomst, b.vertrek)} nachten` + (b.borg_terug ? ` · terugbetaald op ${datum(b.borg_terug)}` : "")),
+    h("div", { class: "velden" }, h("label", { for: "bg-aankomst" }, "Meterstand bij aankomst (kWh)", mA), h("label", { for: "bg-vertrek" }, "Meterstand bij vertrek (kWh)", mV)),
+    uitleg, tabel, lijst,
+    h("button", { type: "button", class: "licht", style: "justify-self:start", onclick: () => { rij(); lijst.lastChild.querySelector("input").focus(); } }, "+ Inhouding toevoegen (bijv. schade of extra schoonmaak)"),
+    foutEl,
+    h("div", { class: "onder" },
+      h("button", { type: "button", class: "licht", onclick: () => dlg.close() }, "Sluiten"),
+      h("button", { type: "button", class: "licht", onclick: doeVenster(async () => { await bewaar(); dlg.close(); render(); }) }, "Opslaan"),
+      b.email ? h("button", { type: "button", class: "licht", onclick: doeVenster(async () => { const nieuw = await bewaar(); dlg.close(); render(); openMail(nieuw, "borg"); }) }, "Afrekening mailen aan gast") : null,
+      h("button", { type: "submit" }, "Borg terugbetaald")));
+  dlg.replaceChildren(form); reken(); dlg.showModal();
+}
+
 // De factuurmail: korte uitleg over het betalen, met het factuurvak en de knop naar de factuur.
 function factuurInhoud(b) {
   const en = b.taal === "en", f = factuurBij(b), dt = en ? datumEn : (iso) => datum(iso, true);
@@ -691,6 +775,8 @@ function factuurInhoud(b) {
 function mailInhoud(b, soort) {
   if (soort === "herinnering") return herinneringInhoud(b);
   if (soort === "factuur") return factuurInhoud(b);
+  if (soort === "bedank") return bedankInhoud(b);
+  if (soort === "borg") return borgInhoud(b);
   if (b.taal === "en") return mailInhoudEn(b, soort);
   const groet = `Beste ${b.naam || "gast"},\n\n`;
   // Betaaltermijnen zoals in de huurvoorwaarden: aanbetaling binnen 7 dagen, restant en borg uiterlijk 8 weken voor aankomst.
@@ -731,7 +817,7 @@ function openMail(b, soort) {
   if (!b.email) return;
   const inhoud = mailInhoud(b, soort);
   if (!D.mailVersturen) return openMailprogramma(b, inhoud);
-  const TITELS = { bevestig: "Bevestiging aan ", afwijs: "Afwijzing aan ", herinnering: "Betaalherinnering aan ", factuur: "Factuur aan " };
+  const TITELS = { bevestig: "Bevestiging aan ", afwijs: "Afwijzing aan ", herinnering: "Betaalherinnering aan ", factuur: "Factuur aan ", bedank: "Bedankmail aan ", borg: "Afrekening borg aan " };
   formulier((TITELS[soort] || "Mail aan ") + (b.naam || "de gast") + (b.taal === "en" ? " (in het Engels)" : ""), [
     { naam: "onderwerp", label: "Onderwerp", breed: true },
     { naam: "tekst", label: "Bericht (je handtekening met logo komt er vanzelf onder)", type: "textarea", rijen: 16, breed: true }
@@ -740,6 +826,8 @@ function openMail(b, soort) {
     await api("beheer/mail", "POST", { aan: b.email, onderwerp: w.onderwerp, tekst: w.tekst, taal: b.taal });
     if (soort === "herinnering") await api(`beheer/boeking/${b.id}/betaling`, "POST", { herinnerd: true });
     if (soort === "factuur") await api(`beheer/boeking/${b.id}/betaling`, "POST", { factuur_gemaild: true });
+    if (soort === "bedank") await api(`beheer/boeking/${b.id}/betaling`, "POST", { bedank: "gestuurd" });
+    if (soort === "borg") await api(`beheer/boeking/${b.id}/betaling`, "POST", { borg_gemaild: true });
     alert("De mail is verstuurd naar " + b.email + ". Een kopie staat in je eigen inbox.");
   },
   (inv, form) => {
@@ -763,6 +851,18 @@ function betaalPil(b, f) {
 function betaalSeintjes() {
   const items = [];
   for (const b of D.boekingen) {
+    // Na vertrek: bedankmail en borg.
+    if (b.status === "bevestigd" && b.vertrek <= D.vandaag && b.vertrek >= plusDagen(D.vandaag, -60)) {
+      if (b.email && !b.bedank_gemaild && b.vertrek >= plusDagen(D.vandaag, -30))
+        items.push(h("li", null, h("div", null, h("b", null, `Bedankmail voor ${b.naam || "gast"}`), h("div", { class: "klein-tekst" }, `Vertrokken op ${datum(b.vertrek, true)} · met een link naar het gastenboek`)),
+          h("div", { class: "acties" }, h("button", { type: "button", class: "klein", onclick: () => openMail(b, "bedank") }, "Stuur bedankmail"),
+            h("button", { type: "button", class: "klein licht", onclick: () => doe(() => api(`beheer/boeking/${b.id}/betaling`, "POST", { bedank: "overslaan" })) }, "Niet nodig"))));
+      if (b.borg > 0 && !b.borg_terug) {
+        const uiterlijk = plusDagen(b.vertrek, BORG_TERUG_DAGEN), a = borgAfrekening(b);
+        items.push(h("li", null, h("div", null, h("b", null, `Borg terugstorten aan ${b.naam || "gast"}: ${euro(Math.max(0, a.terug))}`), h("div", { class: "klein-tekst" }, `Vertrokken op ${datum(b.vertrek, true)} · ${D.vandaag > uiterlijk ? "was uiterlijk" : "uiterlijk"} ${datum(uiterlijk, true)}` + (b.borg_gemaild ? ` · afrekening gemaild op ${datum(b.borg_gemaild)}` : ""))),
+          h("div", { class: "acties" }, h("button", { type: "button", class: "klein", onclick: () => borgVenster(b) }, "Borg afrekenen"))));
+      }
+    }
     if (b.status === "bevestigd" && b.vertrek >= D.vandaag && !b.betaald) {
       const f = factuurBij(b);
       if (!f) items.push(h("li", null, h("div", null, h("b", null, `Nog geen factuur voor ${b.naam || "gast"}`), h("div", { class: "klein-tekst" }, `Verblijf ${periode(b)}`)),
@@ -786,8 +886,8 @@ function betaalSeintjes() {
     }
   }
   if (!items.length) return null;
-  return h("div", { class: "seintjes" }, h("h2", null, "Facturen en betalingen om op te letten"),
-    h("p", { class: "klein-tekst" }, "Een herinnering gaat alleen naar de gast als je op Stuur herinnering klikt. Je ziet de mail eerst."),
+  return h("div", { class: "seintjes" }, h("h2", null, "Om op te letten"),
+    h("p", { class: "klein-tekst" }, "Er gaat alleen iets naar de gast als jij op een knop drukt en daarna op Versturen. Je ziet elke mail eerst."),
     h("ul", null, items));
 }
 // Factuur aanmaken vanuit het tabblad Facturen: kies een bevestigde boeking zonder factuur.
@@ -883,6 +983,7 @@ const VIEWS = {
         h("td", { class: "bedrag" }, b.status === "geblokkeerd" ? "" : euro(totaal(b))),
         h("td", null, b.status === "bevestigd" ? betaalPil(b, f) : ""),
         h("td", null, h("div", { class: "acties" },
+          b.status === "bevestigd" && b.borg > 0 && b.vertrek <= D.vandaag ? h("button", { type: "button", class: "klein licht", onclick: () => borgVenster(b) }, b.borg_terug ? "Borg (terugbetaald)" : "Borg afrekenen") : null,
           b.status === "bevestigd" && f && b.email ? h("button", { type: "button", class: "klein" + (b.factuur_gemaild ? " licht" : ""), title: b.factuur_gemaild ? `Gemaild op ${datum(b.factuur_gemaild)}` : "Nog niet gemaild", onclick: () => openMail(b, "factuur") }, b.factuur_gemaild ? "Factuur opnieuw mailen" : "Mail factuur") : null,
           b.status === "bevestigd" && (f ? h("button", { type: "button", class: "klein licht", onclick: () => toonFactuur(f) }, "Factuur " + f.nummer)
             : h("button", { type: "button", class: "klein", onclick: () => factuurVenster(b) }, "Maak factuur")),

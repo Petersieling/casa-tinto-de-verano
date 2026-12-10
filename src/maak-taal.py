@@ -222,7 +222,7 @@ class Lezer(HTMLParser):
         if not s.over and d.strip(): s.uit.append(d)
 mist = {}
 for f in sorted(glob.glob(os.path.join(SITE, "*.html"))):
-    if os.path.basename(f) in ("gasten.html",): pass
+    if os.path.basename(f) in ("factuur.html",): continue  # factuurpagina kiest zelf de taal van de factuur
     l = Lezer(); l.feed(open(f, encoding="utf-8").read())
     for t in l.uit:
         k = " ".join(t.split())

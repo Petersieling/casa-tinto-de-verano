@@ -170,6 +170,17 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       if ("betaald" in b) { zet.push("betaald = ?"); w.push(b.betaald ? 1 : 0); if (b.betaald) { zet.push("aanbetaling_ontvangen = 1"); } }
       if (b.herinnerd) { zet.push("restant_herinnerd = ?"); w.push(vandaag()); }
       if (b.factuur_gemaild) { zet.push("factuur_gemaild = ?"); w.push(vandaag()); }
+      if (b.bedank) { zet.push("bedank_gemaild = ?"); w.push(b.bedank === "overslaan" ? "overgeslagen" : vandaag()); }
+      if (b.borg_gemaild) { zet.push("borg_gemaild = ?"); w.push(vandaag()); }
+      if ("borg_terug" in b) { zet.push("borg_terug = ?"); w.push(b.borg_terug ? vandaag() : null); }
+      if ("meter_aankomst" in b || "meter_vertrek" in b || "inhoudingen" in b) {
+        const meter = (v) => v === "" || v == null ? null : Math.max(0, Math.round(+v * 10) / 10) || 0;
+        const inh = (Array.isArray(b.inhoudingen) ? b.inhoudingen : []).slice(0, 10)
+          .map((x) => ({ omschrijving: tekst(x.omschrijving, 80), bedrag: Math.round(Math.max(0, +x.bedrag || 0) * 100) / 100 }))
+          .filter((x) => x.omschrijving && x.bedrag > 0);
+        zet.push("meter_aankomst = ?", "meter_vertrek = ?", "borg_inhoudingen = ?");
+        w.push(meter(b.meter_aankomst), meter(b.meter_vertrek), JSON.stringify(inh));
+      }
       if (!zet.length) throw new Melding("Er is niets om op te slaan.");
       await d.prepare(`UPDATE boekingen SET ${zet.join(", ")} WHERE id = ?`).bind(...w, id).run();
       return json({ ok: true });
