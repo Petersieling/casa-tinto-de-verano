@@ -324,7 +324,8 @@ function factuurBlok(b, f, soort) {
   if (b.borg) regels.push(en ? `The security deposit of ${eu(b.borg)} is refunded within 14 days after departure.` : `De borg van ${eu(b.borg)} krijg je binnen 14 dagen na vertrek terug.`);
   return regels.join("\n");
 }
-const kortingTekst = (b, en) => b.korting > 0 ? `\n${b.korting_omschrijving || (en ? "Discount" : "Korting")}: -${en ? euroEn(b.korting) : euro(b.korting)}` : "";
+const kortingLabel = (b, en) => { const o = b.korting_omschrijving || (en ? "Discount" : "Korting"); return /huur|rent/i.test(o) ? o : `${o} ${en ? "on the rent" : "op de huur"}`; };
+const kortingTekst = (b, en) => b.korting > 0 ? `\n${kortingLabel(b, en)}: -${en ? euroEn(b.korting) : euro(b.korting)}` : "";
 const STATUS = { aangevraagd: "Aangevraagd", bevestigd: "Bevestigd", geblokkeerd: "Geblokkeerd", afgewezen: "Afgewezen", geannuleerd: "Geannuleerd" };
 
 let D = null, tab = "aanvragen";
@@ -359,7 +360,7 @@ function factuurVenster(b, daarna, keuze) {
   const reken = () => {
     const k = open ? korting() : 0;
     kortingRij.hidden = !k;
-    kortingRij.children[0].textContent = omschr.value || "Korting";
+    kortingRij.children[0].textContent = /huur|rent/i.test(omschr.value) ? omschr.value : `${omschr.value || "Korting"} op de huur`;
     kortingRij.children[1].textContent = "-" + euro(k);
     totaalEl.textContent = euro((+huur.value || 0) + (+schoon.value || 0) - k);
   };
@@ -406,8 +407,8 @@ function factuurVenster(b, daarna, keuze) {
     h("p", { class: "klein-tekst" }, `${b.naam || "Gast"} · ${periode(b)} · ${nachten(b.aankomst, b.vertrek)} nachten`),
     h("table", { class: "fk-tabel" }, h("tbody", null,
       h("tr", null, h("td", null, h("label", { for: "fk-huur" }, "Huur (€)")), h("td", { class: "bedrag" }, huur)),
-      h("tr", null, h("td", null, h("label", { for: "fk-schoonmaak" }, "Eindschoonmaak (€)")), h("td", { class: "bedrag" }, schoon)),
       kortingRij,
+      h("tr", null, h("td", null, h("label", { for: "fk-schoonmaak" }, "Eindschoonmaak (€)")), h("td", { class: "bedrag" }, schoon)),
       h("tr", null, h("td", null, h("b", null, "Totaal verblijf")), h("td", { class: "bedrag" }, totaalEl)),
       h("tr", null, h("td", null, h("label", { for: "fk-borg" }, "Borg (€)")), h("td", { class: "bedrag" }, borg)))),
     knop, velden, foutEl,
@@ -680,7 +681,7 @@ function mailInhoudEn(b, soort) {
     ? `${groet}How lovely that you are coming! Your booking at Casa Tinto de Verano is confirmed. We look forward to welcoming you in Punta Prima.\n\n` +
       `Your stay\nArrival: ${datumEn(b.aankomst)}, from 3 pm\nDeparture: ${datumEn(b.vertrek)}, before 10 am\nGuests: ${gezelschapEn(b)}\n\n` +
       `Arrival and departure\nNo later than 24 hours before your arrival, our contact person in Punta Prima will get in touch to arrange a time. They will welcome you in person, give you the key and be your point of contact during your stay. The times of 3 pm and 10 am are fixed. If you arrive very late or leave very early, just let us know and we will find a solution together.\n\n` +
-      `${gegevensAlinea(b)}Costs and payment\nRent: ${euroEn(b.huur)}\nFinal cleaning: ${euroEn(b.schoonmaak)}${kortingTekst(b, true)}\nTotal: ${euroEn(totaal(b))}\nSecurity deposit: ${euroEn(b.borg)}\nElectricity: ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh included\n\n${betalenEn}\n\n` +
+      `${gegevensAlinea(b)}Costs and payment\nRent: ${euroEn(b.huur)}${kortingTekst(b, true)}\nFinal cleaning: ${euroEn(b.schoonmaak)}\nTotal: ${euroEn(totaal(b))}\nSecurity deposit: ${euroEn(b.borg)}\nElectricity: ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh included\n\n${betalenEn}\n\n` +
       `Good to know\nThe penthouse is for the guests you have stated. Extra guests, late departure and extra electricity use are settled with the security deposit. Everything is set out in our rental terms, ${voorwaarden}:\n${site}/huurvoorwaarden?lang=en\n\n` +
       `Any questions? Just send us an email. See you soon in Punta Prima!\n\n`
     : `${groet}Thank you for your request for Casa Tinto de Verano from ${datumEn(b.aankomst)} to ${datumEn(b.vertrek)}. Unfortunately we are unable to reserve this period for you.\n\nPerhaps another period suits you? You can see the available dates at ${site}/prijzen?lang=en\n\nWe hope to welcome you in Punta Prima another time.\n\n`;
@@ -820,7 +821,7 @@ function mailInhoud(b, soort) {
     ? `${groet}Wat leuk dat je komt! Je reservering van Casa Tinto de Verano is bevestigd. We kijken ernaar uit je te verwelkomen in Punta Prima.\n\n` +
       `Je verblijf\nAankomst: ${datum(b.aankomst, true)}, vanaf 15:00\nVertrek: ${datum(b.vertrek, true)}, voor 10:00\nGezelschap: ${gezelschap(b)}\n\n` +
       `Aankomst en vertrek\nUiterlijk 24 uur voor je aankomst neemt onze contactpersoon in Punta Prima contact met je op om een tijd af te spreken. Die ontvangt je persoonlijk, geeft je de sleutel en is tijdens je verblijf je aanspreekpunt. De tijden van 15:00 en 10:00 staan vast. Kom je heel laat aan of vertrek je heel vroeg, laat het ons dan weten, dan zoeken we samen een oplossing.\n\n` +
-      `${gegevensAlinea(b)}Kosten en betalen\nHuur: ${euro(b.huur)}\nEindschoonmaak: ${euro(b.schoonmaak)}${kortingTekst(b, false)}\nTotaal: ${euro(totaal(b))}\nBorg: ${euro(b.borg)}\nStroom: ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh inbegrepen\n\n${betalenNl}\n\n` +
+      `${gegevensAlinea(b)}Kosten en betalen\nHuur: ${euro(b.huur)}${kortingTekst(b, false)}\nEindschoonmaak: ${euro(b.schoonmaak)}\nTotaal: ${euro(totaal(b))}\nBorg: ${euro(b.borg)}\nStroom: ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh inbegrepen\n\n${betalenNl}\n\n` +
       `Goed om te weten\nHet penthouse is voor de personen die je hebt opgegeven. Extra gasten, te laat vertrekken en meerverbruik van stroom verrekenen we met de borg. Alles staat in onze huurvoorwaarden, ${voorwaarden}:\n${link}\n\n` +
       `Heb je nog vragen? Mail ons gerust. Tot snel in Punta Prima!\n\n`
     : `${groet}Bedankt voor je aanvraag voor Casa Tinto de Verano van ${datum(b.aankomst, true)} t/m ${datum(b.vertrek, true)}. Helaas kunnen we deze periode niet voor je reserveren.\n\nMisschien past een andere periode? De vrije data bekijk je op https://www.casatintodeverano.com/prijzen\n\nWe hopen je in de toekomst alsnog te mogen verwelkomen in Punta Prima.\n\n`;

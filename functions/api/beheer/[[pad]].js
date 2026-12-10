@@ -7,7 +7,7 @@ import { isDatum, nachten, naarTijd, naarIso, AANBETALING, RESTANT_DAGEN, BORG_T
 function leesKorting(b) {
   const bedrag = Math.round(Math.max(0, +b.korting || 0) * 100) / 100;
   if (!bedrag) return { bedrag: 0, omschrijving: "" };
-  if (bedrag > (+b.huur || 0) + (+b.schoonmaak || 0)) throw new Melding("De korting kan niet hoger zijn dan de huur en de eindschoonmaak samen.");
+  if (bedrag > (+b.huur || 0)) throw new Melding("De korting gaat van de huur af en kan niet hoger zijn dan de huur.");
   return { bedrag, omschrijving: tekst(b.korting_omschrijving, 80) };
 }
 
@@ -283,11 +283,13 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
     // Een Engelstalige gast krijgt de factuur in het Engels.
     const en = bo.taal === "en", dt = en ? datumEn : datumNl;
     const regels = [{ omschrijving: en ? `Rent Casa Tinto de Verano, ${dt(bo.aankomst)} to ${dt(bo.vertrek)} (${n} nights)` : `Huur Casa Tinto de Verano, ${dt(bo.aankomst)} t/m ${dt(bo.vertrek)} (${n} nachten)`, bedrag: bo.huur || 0 }];
-    if (bo.schoonmaak) regels.push({ omschrijving: en ? "Final cleaning" : "Eindschoonmaak", bedrag: bo.schoonmaak });
-    // Korting (optioneel): eigen regel, gaat af van huur en schoonmaak, dus ook van de IVA-grondslag. Nooit van de borg.
-    const korting = Math.min(Math.max(bo.korting || 0, 0), (bo.huur || 0) + (bo.schoonmaak || 0));
-    const kortingRegel = korting > 0 ? { omschrijving: bo.korting_omschrijving || (en ? "Discount" : "Korting"), bedrag: -korting, korting: true } : null;
+    // Korting (optioneel): gaat van de huur af en staat daarom direct onder de huur. Ook de IVA-grondslag wordt lager. Nooit van schoonmaak of borg.
+    const korting = Math.min(Math.max(bo.korting || 0, 0), bo.huur || 0);
+    const kOms = bo.korting_omschrijving || (en ? "Discount" : "Korting");
+    const kortingRegel = korting > 0 ? { omschrijving: /huur|rent/i.test(kOms) ? kOms : `${kOms} ${en ? "on the rent" : "op de huur"}`, bedrag: -korting, korting: true } : null;
     if (kortingRegel) regels.push(kortingRegel);
+    const schoonmaakRegel = bo.schoonmaak ? { omschrijving: en ? "Final cleaning" : "Eindschoonmaak", bedrag: bo.schoonmaak } : null;
+    if (schoonmaakRegel) regels.push(schoonmaakRegel);
     const verblijf = (bo.huur || 0) + (bo.schoonmaak || 0) - korting;
     if (bo.borg) regels.push({ omschrijving: en ? `Security deposit (refunded within ${BORG_TERUG_DAGEN} days after departure, after inspection of the penthouse)` : `Borg (terug binnen ${BORG_TERUG_DAGEN} dagen na vertrek, na controle van het penthouse)`, bedrag: bo.borg });
     const totaal = regels.reduce((s, r) => s + r.bedrag, 0);
@@ -299,7 +301,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       const metBtw = Math.round(verblijf * deel * 100) / 100;
       const bedrag = Math.round((metBtw - metBtw / (1 + BTW_TARIEF)) * 100) / 100;
       btw = { tarief: Math.round(BTW_TARIEF * 100), grondslag: Math.round((metBtw - bedrag) * 100) / 100, bedrag, met_btw: metBtw, vrijgesteld: Math.round((verblijf - metBtw) * 100) / 100 };
-      regels[0].btw = true; if (bo.schoonmaak) regels[1].btw = true; if (kortingRegel) kortingRegel.btw = true;
+      regels[0].btw = true; if (schoonmaakRegel) schoonmaakRegel.btw = true; if (kortingRegel) kortingRegel.btw = true;
     }
     const euro = (n) => new Intl.NumberFormat(en ? "en-GB" : "nl-NL", { style: "currency", currency: "EUR" }).format(n);
     const aanbetaling = Math.round(verblijf * AANBETALING);
