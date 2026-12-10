@@ -412,7 +412,7 @@ function factuurVenster(b, daarna, keuze) {
       h("tr", null, h("td", null, h("label", { for: "fk-borg" }, "Borg (€)")), h("td", { class: "bedrag" }, borg)))),
     knop, velden, foutEl,
     h("div", { class: "onder" }, h("button", { type: "button", class: "licht", onclick: () => dlg.close() }, "Annuleren"),
-      h("button", { type: "button", class: "licht", onclick: voorbeeld }, "Voorbeeld bekijken"),
+      h("button", { type: "button", class: "licht", onclick: voorbeeld }, "Voorbeeld factuur"),
       h("button", { type: "submit" }, "Factuur maken")));
   dlg.replaceChildren(form); toon(); dlg.showModal();
 }
