@@ -401,8 +401,8 @@ function factuurVenster(b, daarna, keuze) {
     e.preventDefault(); foutEl.textContent = "";
     try { const req = verzoek(); dlg.close(); await maak(req); } catch (err) { dlg.showModal(); foutEl.textContent = err.message; }
   } },
-    h("h2", null, "Factuur maken"),
-    h("p", { class: "uitleg" }, "Pas de bedragen aan als dat nodig is en bekijk eerst het voorbeeld. Pas bij Factuur maken krijgt de factuur een nummer." + (b.email ? " Daarna zie je de mail aan de gast; die gaat pas weg als je op Versturen klikt." : "")),
+    h("h2", null, "Factuur opstellen"),
+    h("p", { class: "uitleg" }, "Hier is nog niets gemaakt. Pas de bedragen aan als dat nodig is en bekijk de factuur met Voorbeeld factuur. Pas bij Factuur definitief maken krijgt de factuur een nummer." + (b.email ? " Daarna zie je de mail aan de gast; die gaat pas weg als je op Versturen klikt." : "")),
     h("p", { class: "klein-tekst" }, `${b.naam || "Gast"} · ${periode(b)} · ${nachten(b.aankomst, b.vertrek)} nachten`),
     h("table", { class: "fk-tabel" }, h("tbody", null,
       h("tr", null, h("td", null, h("label", { for: "fk-huur" }, "Huur (€)")), h("td", { class: "bedrag" }, huur)),
@@ -413,7 +413,7 @@ function factuurVenster(b, daarna, keuze) {
     knop, velden, foutEl,
     h("div", { class: "onder" }, h("button", { type: "button", class: "licht", onclick: () => dlg.close() }, "Annuleren"),
       h("button", { type: "button", class: "licht", onclick: voorbeeld }, "Voorbeeld factuur"),
-      h("button", { type: "submit" }, "Factuur maken")));
+      h("button", { type: "submit" }, "Factuur definitief maken")));
   dlg.replaceChildren(form); toon(); dlg.showModal();
 }
 
@@ -889,7 +889,7 @@ function betaalSeintjes() {
     if (b.status === "bevestigd" && b.vertrek >= D.vandaag && !b.betaald) {
       const f = factuurBij(b);
       if (!f) items.push(h("li", null, h("div", null, h("b", null, `Nog geen factuur voor ${b.naam || "gast"}`), h("div", { class: "klein-tekst" }, `Verblijf ${periode(b)}`)),
-        h("div", { class: "acties" }, h("button", { type: "button", class: "klein", onclick: () => factuurVenster(b) }, "Maak factuur"))));
+        h("div", { class: "acties" }, h("button", { type: "button", class: "klein", onclick: () => factuurVenster(b) }, "Factuur opstellen"))));
       else if (!b.factuur_gemaild && b.email) items.push(h("li", null, h("div", null, h("b", null, `Factuur ${f.nummer} nog niet gemaild aan ${b.naam || "gast"}`), h("div", { class: "klein-tekst" }, `Verblijf ${periode(b)}`)),
         h("div", { class: "acties" }, h("button", { type: "button", class: "klein", onclick: () => openMail(b, "factuur") }, "Mail factuur"),
           h("button", { type: "button", class: "klein licht", title: "Bijvoorbeeld als je hem zelf al als pdf hebt gestuurd", onclick: () => doe(() => api(`beheer/boeking/${b.id}/betaling`, "POST", { factuur_gemaild: true })) }, "Al verstuurd"))));
@@ -1009,7 +1009,7 @@ const VIEWS = {
           b.status === "bevestigd" && b.borg > 0 && b.vertrek <= D.vandaag ? h("button", { type: "button", class: "klein licht", onclick: () => borgVenster(b) }, b.borg_terug ? "Borg (terugbetaald)" : "Borg afrekenen") : null,
           b.status === "bevestigd" && f && b.email ? h("button", { type: "button", class: "klein" + (b.factuur_gemaild ? " licht" : ""), title: b.factuur_gemaild ? `Gemaild op ${datum(b.factuur_gemaild)}` : "Nog niet gemaild", onclick: () => openMail(b, "factuur") }, b.factuur_gemaild ? "Factuur opnieuw mailen" : "Mail factuur") : null,
           b.status === "bevestigd" && (f ? h("button", { type: "button", class: "klein licht", onclick: () => toonFactuur(f) }, "Factuur " + f.nummer)
-            : h("button", { type: "button", class: "klein", onclick: () => factuurVenster(b) }, "Maak factuur")),
+            : h("button", { type: "button", class: "klein", onclick: () => factuurVenster(b) }, "Factuur opstellen")),
           b.status === "bevestigd" && b.email ? h("button", { type: "button", class: "klein licht", onclick: () => openMail(b, "bevestig") }, "Mail bevestiging") : null,
           b.status === "bevestigd" && (D.registraties || {})[b.id] ? h("button", { type: "button", class: "klein licht", onclick: () => toonGastgegevens(b) }, "Gastgegevens") : null,
           h("button", { type: "button", class: "klein licht", onclick: () => boekingFormulier(b, false) }, "Bewerken"),
@@ -1165,10 +1165,10 @@ function toonFactuur(f, opties) {
   balk.querySelectorAll(".concept").forEach((x) => x.remove());
   if (opties && opties.concept) {
     const sluit = () => { $("#factuurlaag").hidden = true; balk.querySelectorAll(".concept").forEach((x) => x.remove()); };
-    balk.prepend(h("span", { class: "concept concept-label" }, "Voorbeeld: deze factuur is nog niet gemaakt en heeft nog geen nummer."));
+    balk.prepend(h("span", { class: "concept concept-label" }, "Voorbeeld: deze factuur is nog niet gemaakt en heeft nog geen nummer. Klik op Wijzigen om aan te passen."));
     balk.append(
       h("button", { type: "button", class: "concept licht", onclick: () => { sluit(); opties.wijzigen(); } }, "Wijzigen"),
-      h("button", { type: "button", class: "concept", onclick: () => { sluit(); opties.maken(); } }, "Factuur maken"));
+      h("button", { type: "button", class: "concept", onclick: () => { sluit(); opties.maken(); } }, "Factuur definitief maken"));
   }
   $("#factuurlaag").hidden = false;
 }
