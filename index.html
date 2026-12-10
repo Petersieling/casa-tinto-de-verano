@@ -329,27 +329,9 @@ section[id] { scroll-margin-top: 5.5rem; }
 }
 
 /* voettekst */
-/* berichtenvak */
-.berichtvak { background: var(--panel); padding-block: clamp(3rem, 7vw, 5rem); }
-.berichtvak .kop { text-align: center; max-width: 38rem; margin: 0 auto 2rem; }
-.berichtvak .kop h2 { margin: 0 0 .5rem; }
-.berichtvak .kop p:last-child { color: var(--muted); margin: 0; }
-.berichtvak form { max-width: 38rem; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.1rem; }
-.berichtvak label { display: grid; gap: .35rem; font-size: .92rem; font-weight: 500; }
-.berichtvak label.heel { grid-column: 1 / -1; }
-.berichtvak input, .berichtvak textarea { font: inherit; font-weight: 400; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: .5rem; padding: .7rem .85rem; width: 100%; box-sizing: border-box; }
-.berichtvak input:focus, .berichtvak textarea:focus { border-color: var(--gold); outline: none; box-shadow: 0 0 0 3px rgba(185, 138, 46, .18); }
-.berichtvak textarea { min-height: 8rem; resize: vertical; }
-.berichtvak .onzichtbaar { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.berichtvak .verstuur { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.berichtvak .verstuur small { color: var(--muted); font-size: .85rem; max-width: 22rem; }
-.berichtvak button { font: inherit; font-weight: 500; background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: .8rem 1.6rem; cursor: pointer; }
-.berichtvak button:hover { background: var(--gold-text); }
-.berichtvak button[disabled] { opacity: .6; cursor: default; }
-.berichtvak .melding { grid-column: 1 / -1; margin: 0; padding: .8rem 1rem; border-radius: .5rem; font-size: .95rem; }
-.berichtvak .melding.goed { background: #fff; border: 1px solid var(--gold); }
-.berichtvak .melding.fout { background: #FBEDE4; border: 1px solid #E4B79A; }
-@media (max-width: 40rem) { .berichtvak form { grid-template-columns: 1fr; } }
+/* knop naar de contactpagina */
+.vraagstrook { text-align: center; padding-block: 2.2rem 2.6rem; }
+.vraagstrook .cta { margin-top: 0; }
 .voet { background: #EDE4D8; color: #3A2315; border-top: 0; padding-block: 0; text-align: left; text-transform: none; letter-spacing: 0; font-size: .95rem; line-height: 1.6; }
 .voet > .wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: 2rem clamp(1.5rem, 4vw, 3rem); padding-block: 3rem 2.5rem; }
 @media (min-width: 60rem) { .voet > .wrap { grid-template-columns: 1.25fr .9fr 1fr 1.6fr; } }
@@ -384,6 +366,7 @@ section[id] { scroll-margin-top: 5.5rem; }
       <a href="praktisch.html">Praktisch</a>
       <a href="locatie.html">Locatie</a>
       <a href="reserveren.html">Reserveren</a>
+      <a href="contact.html">Contact</a>
     </nav>
   </div>
 </header>
@@ -423,24 +406,9 @@ section[id] { scroll-margin-top: 5.5rem; }
       </div>
     </div>
   </div>
-  <section class="berichtvak" id="bericht">
+  <section class="vraagstrook">
     <div class="wrap">
-      <div class="kop">
-        <p class="eyebrow">Vragen?</p>
-        <h2>Stuur ons een bericht</h2>
-        <p>Twijfel je nog of wil je iets weten over het penthouse of je verblijf? Stuur ons gerust een bericht. We antwoorden zo snel mogelijk.</p>
-      </div>
-      <form id="berichtform" novalidate>
-        <label>Naam<input name="naam" autocomplete="name" required maxlength="100"></label>
-        <label>E-mailadres<input name="email" type="email" autocomplete="email" required maxlength="150"></label>
-        <label class="heel">Je bericht<textarea name="bericht" required maxlength="2000"></textarea></label>
-        <label class="onzichtbaar" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-        <p class="melding" id="berichtmelding" role="status" hidden></p>
-        <div class="verstuur">
-          <small>We gebruiken je gegevens alleen om je te antwoorden. Lees de <a href="privacy.html">privacyverklaring</a>.</small>
-          <button type="submit">Verstuur bericht</button>
-        </div>
-      </form>
+      <a class="cta" href="contact.html">Stuur ons een bericht</a>
     </div>
   </section>
 </main>
@@ -467,6 +435,7 @@ section[id] { scroll-margin-top: 5.5rem; }
       <h2>Je verblijf</h2>
       <ul>
         <li><a href="/reserveren">Reservering aanvragen</a></li>
+        <li><a href="/contact">Contact</a></li>
         <li><a href="/praktisch">Praktische informatie</a></li>
         <li><a href="/huurvoorwaarden">Huurvoorwaarden</a></li>
         <li><a href="/privacy">Privacyverklaring</a></li>
@@ -491,28 +460,5 @@ if (location.hash === "#contact") location.replace("reserveren.html");
 if (location.hash === "#prijzen" || location.hash === "#beschikbaar") location.replace("prijzen.html");
 </script>
 
-<script>
-// Berichtenvak: stuurt de vraag naar /api/bericht, dat er een mail naar info@ van maakt.
-(function () {
-  var f = document.getElementById("berichtform"), m = document.getElementById("berichtmelding");
-  if (!f) return;
-  var en = function () { return (window.ctvTaal || "nl") === "en"; };
-  var mislukt = function () { return en() ? "Your message could not be sent. Please try again or email info@casatintodeverano.com." : "Je bericht kon niet worden verstuurd. Probeer het opnieuw of mail naar info@casatintodeverano.com."; };
-  function toon(tekst, goed) { m.hidden = false; m.className = "melding " + (goed ? "goed" : "fout"); m.setAttribute("data-nt", ""); m.textContent = tekst; }
-  f.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var d = Object.fromEntries(new FormData(f)); d.taal = en() ? "en" : "nl";
-    var knop = f.querySelector("button"); knop.disabled = true;
-    fetch("/api/bericht", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(d) })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j.ok, j: j }; }); })
-      .then(function (x) {
-        if (x.ok) { f.reset(); toon(en() ? "Thank you for your message. We will reply as soon as possible." : "Bedankt voor je bericht. We antwoorden zo snel mogelijk.", true); }
-        else toon(x.j.fout || mislukt(), false);
-      })
-      .catch(function () { toon(mislukt(), false); })
-      .finally(function () { knop.disabled = false; });
-  });
-})();
-</script>
 </body>
 </html>
