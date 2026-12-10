@@ -63,7 +63,11 @@ export function tekenFactuur(doel, f) {
         : "Alleen de opgegeven personen mogen in het penthouse overnachten.")) : null,
     h("table", null,
       h("thead", null, h("tr", null, h("th", null, T("Omschrijving")), h("th", { class: "bedrag" }, T("Bedrag")))),
-      h("tbody", null, (g.regels || []).map((r) => h("tr", null, h("td", null, r.omschrijving, r.btw && !r.korting ? h("small", { class: "f-incl" }, EN ? `incl. ${b.tarief}% IVA` : `incl. ${b.tarief}% IVA`) : null), h("td", { class: "bedrag" }, euro(r.bedrag)))), btwRijen),
+      h("tbody", null, (g.regels || []).map((r, i, alle) => [
+        h("tr", null, h("td", null, r.omschrijving, r.btw && !r.korting ? h("small", { class: "f-incl" }, EN ? `incl. ${b.tarief}% IVA` : `incl. ${b.tarief}% IVA`) : null), h("td", { class: "bedrag" }, euro(r.bedrag))),
+        // Na een korting op de huur: de huur na korting als tussentotaal.
+        r.korting && i > 0 ? h("tr", { class: "f-sub" }, h("td", null, EN ? "Rent after discount" : "Huur na korting"), h("td", { class: "bedrag" }, euro(alle[i - 1].bedrag + r.bedrag))) : null
+      ]), btwRijen),
       h("tfoot", null, h("tr", null, h("td", null, T("Totaal")), h("td", { class: "bedrag" }, euro(f.totaal))))),
     g.stroom && g.soort !== "credit" ? h("p", { class: "f-stroom" }, g.stroom) : null,
     g.termijnen && g.soort !== "credit"

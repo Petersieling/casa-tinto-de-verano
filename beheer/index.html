@@ -207,6 +207,7 @@ dialog form { display: grid; gap: 1rem; padding: 1.5rem; }
   .f-voet .f-slogan { font-size: 1.3rem; }
   #factuur > * { break-inside: avoid; }
 }
+#factuur tr.f-sub td { font-weight: 600; background: rgba(185, 138, 46, .07); }
 </style>
 </head>
 <body>
@@ -325,7 +326,7 @@ function factuurBlok(b, f, soort) {
   return regels.join("\n");
 }
 const kortingLabel = (b, en) => { const o = b.korting_omschrijving || (en ? "Discount" : "Korting"); return /huur|rent/i.test(o) ? o : `${o} ${en ? "on the rent" : "op de huur"}`; };
-const kortingTekst = (b, en) => b.korting > 0 ? `\n${kortingLabel(b, en)}: -${en ? euroEn(b.korting) : euro(b.korting)}` : "";
+const kortingTekst = (b, en) => b.korting > 0 ? `\n${kortingLabel(b, en)}: -${en ? euroEn(b.korting) : euro(b.korting)}\n${en ? "Rent after discount" : "Huur na korting"}: ${en ? euroEn((b.huur || 0) - b.korting) : euro((b.huur || 0) - b.korting)}` : "";
 const STATUS = { aangevraagd: "Aangevraagd", bevestigd: "Bevestigd", geblokkeerd: "Geblokkeerd", afgewezen: "Afgewezen", geannuleerd: "Geannuleerd" };
 
 let D = null, tab = "aanvragen";
@@ -354,12 +355,14 @@ function factuurVenster(b, daarna, keuze) {
   const omschr = h("input", { id: "fk-omschrijving", type: "text", maxLength: 80, value: k0.omschrijving });
   const procent = h("input", { type: "number", min: "0", max: "100", step: "1", placeholder: "%", style: "width:5.5rem" });
   const totaalEl = h("b"), kortingRij = h("tr", null, h("td", null, ""), h("td", { class: "bedrag" }, ""));
+  const subRij = h("tr", null, h("td", null, h("b", null, "Huur na korting")), h("td", { class: "bedrag" }, h("b", null, "")));
   const korting = () => Math.max(0, Math.round((+bedrag.value || 0) * 100) / 100);
   const keuzeNu = () => ({ huur: +huur.value || 0, schoonmaak: +schoon.value || 0, borg: +borg.value || 0, korting: bedrag.value, omschrijving: omschr.value, open });
   const verzoek = () => ({ boeking_id: b.id, huur: +huur.value || 0, schoonmaak: +schoon.value || 0, borg: +borg.value || 0, korting: open ? korting() : 0, korting_omschrijving: open ? omschr.value : "" });
   const reken = () => {
     const k = open ? korting() : 0;
-    kortingRij.hidden = !k;
+    kortingRij.hidden = !k; subRij.hidden = !k;
+    subRij.children[1].firstChild.textContent = euro((+huur.value || 0) - k);
     kortingRij.children[0].textContent = /huur|rent/i.test(omschr.value) ? omschr.value : `${omschr.value || "Korting"} op de huur`;
     kortingRij.children[1].textContent = "-" + euro(k);
     totaalEl.textContent = euro((+huur.value || 0) + (+schoon.value || 0) - k);
@@ -407,7 +410,7 @@ function factuurVenster(b, daarna, keuze) {
     h("p", { class: "klein-tekst" }, `${b.naam || "Gast"} · ${periode(b)} · ${nachten(b.aankomst, b.vertrek)} nachten`),
     h("table", { class: "fk-tabel" }, h("tbody", null,
       h("tr", null, h("td", null, h("label", { for: "fk-huur" }, "Huur (€)")), h("td", { class: "bedrag" }, huur)),
-      kortingRij,
+      kortingRij, subRij,
       h("tr", null, h("td", null, h("label", { for: "fk-schoonmaak" }, "Eindschoonmaak (€)")), h("td", { class: "bedrag" }, schoon)),
       h("tr", null, h("td", null, h("b", null, "Totaal verblijf")), h("td", { class: "bedrag" }, totaalEl)),
       h("tr", null, h("td", null, h("label", { for: "fk-borg" }, "Borg (€)")), h("td", { class: "bedrag" }, borg)))),
