@@ -258,17 +258,27 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
     const bo = await d.prepare("SELECT * FROM boekingen WHERE id = ?").bind(Math.trunc(+b.boeking_id) || 0).first();
     if (!bo || bo.status !== "bevestigd") throw new Melding("Een factuur maak je van een bevestigde boeking.");
     if (await d.prepare("SELECT id FROM facturen WHERE boeking_id = ?").bind(bo.id).first()) throw new Melding("Voor deze boeking bestaat al een factuur.", 409);
-    // Korting kan ook direct bij het maken van de factuur worden opgegeven; die wordt dan bij de boeking bewaard.
+    // Bij "voorbeeld" wordt niets opgeslagen en geen nummer verbruikt: je ziet de factuur zoals hij wordt.
+    const voorbeeld = !!b.voorbeeld;
+    // Bedragen en korting kunnen bij het maken van de factuur nog worden aangepast; die worden dan bij de boeking bewaard.
+    if ("huur" in b || "schoonmaak" in b || "borg" in b) {
+      for (const k of ["huur", "schoonmaak", "borg"]) if (k in b) {
+        const w = Math.round((+b[k] || 0) * 100) / 100;
+        if (!(w >= 0) || w > 100000) throw new Melding("Vul geldige bedragen in voor huur, eindschoonmaak en borg.");
+        bo[k] = w;
+      }
+      if (!voorbeeld) await d.prepare("UPDATE boekingen SET huur = ?, schoonmaak = ?, borg = ? WHERE id = ?").bind(bo.huur, bo.schoonmaak, bo.borg, bo.id).run();
+    }
     if ("korting" in b) {
       const k = leesKorting({ ...b, huur: bo.huur, schoonmaak: bo.schoonmaak });
-      await d.prepare("UPDATE boekingen SET korting = ?, korting_omschrijving = ? WHERE id = ?").bind(k.bedrag, k.omschrijving, bo.id).run();
+      if (!voorbeeld) await d.prepare("UPDATE boekingen SET korting = ?, korting_omschrijving = ? WHERE id = ?").bind(k.bedrag, k.omschrijving, bo.id).run();
       bo.korting = k.bedrag; bo.korting_omschrijving = k.omschrijving;
     }
     const klant = bo.klant_id ? await d.prepare("SELECT * FROM klanten WHERE id = ?").bind(bo.klant_id).first() : null;
     const ins = Object.fromEntries((await d.prepare("SELECT * FROM instellingen").all()).results.map((r) => [r.sleutel, r.waarde]));
     if (!ins.afzender_naam) throw new Melding("Vul eerst je afzendergegevens in bij Instellingen.");
     const datum = vandaag();
-    const nummer = await volgendNummer(d, datum);
+    const nummer = voorbeeld ? (bo.taal === "en" ? "DRAFT" : "CONCEPT") : await volgendNummer(d, datum);
     const n = nachten(bo.aankomst, bo.vertrek);
     // Een Engelstalige gast krijgt de factuur in het Engels.
     const en = bo.taal === "en", dt = en ? datumEn : datumNl;
@@ -325,6 +335,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       klant: { naam: klant?.naam || bo.naam, adres: en && bo.adres ? adresBlok(bo, "en") : (klant?.adres || adresBlok(bo)), email: klant?.email || bo.email || "" },
       regels, borg: 0, betaling, aankomst: bo.aankomst, vertrek: bo.vertrek, btw
     };
+    if (voorbeeld) return json({ ok: true, voorbeeld: true, nummer, datum, gegevens, totaal });
     const token = nieuweCode();
     await d.prepare("INSERT INTO facturen (nummer, boeking_id, datum, gegevens, totaal, token) VALUES (?, ?, ?, ?, ?, ?)").bind(nummer, bo.id, datum, JSON.stringify(gegevens), totaal, token).run();
     return json({ ok: true, nummer, link: factuurLink(token, gegevens.taal) });
