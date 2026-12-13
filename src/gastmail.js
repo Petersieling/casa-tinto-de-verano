@@ -95,7 +95,6 @@ export function maakGastmail(tekst, taal) {
   const alineas = tekst.trim().split(/\n\s*\n/).map((a) => {
     const regels = a.trim().split("\n");
     if (FACTUURKOP.test(regels[0])) return factuurVak(regels);
-    if (KOSTENKOP.test(regels[0]) && regels.length > 2) return kostenVak(regels, en);
     const kop = regels.length > 1 && regels[0].length <= 40 && !/[.,:;!?]$/.test(regels[0]) ? regels.shift() : null;
     // Een regel met alleen de persoonlijke link voor de gastgegevens wordt een knop.
     const gl = regels.findIndex((r) => GASTLINK.test(r.trim()));
