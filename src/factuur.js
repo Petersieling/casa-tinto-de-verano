@@ -55,12 +55,7 @@ export function tekenFactuur(doel, f) {
     g.verblijf_adres ? h("p", { class: "f-adres" }, g.verblijf_adres.replace(/\s*\n\s*/g, ", ")) : null,
     g.gezelschap && g.soort !== "credit" ? h("div", { class: "f-gezelschap" },
       h("p", { class: "label" }, T("Gezelschap")),
-      h("p", { class: "f-gez-wie" }, g.gezelschap),
-      h("p", { class: "f-gez-noot" }, EN
-        ? (g.personen ? `This stay is reserved for ${g.personen} ${g.personen === 1 ? "guest" : "guests"}.` : "This stay is reserved for the stated party.")
-        : g.personen
-        ? `Het verblijf is gereserveerd voor ${g.personen} ${g.personen === 1 ? "persoon" : "personen"}.`
-        : "Het verblijf is gereserveerd voor het opgegeven gezelschap.")) : null,
+      h("p", { class: "f-gez-wie" }, g.gezelschap)) : null,
     h("table", null,
       h("thead", null, h("tr", null, h("th", null, T("Omschrijving")), h("th", { class: "bedrag" }, T("Bedrag")))),
       h("tbody", null, (g.regels || []).map((r, i, alle) => [
