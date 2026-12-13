@@ -57,10 +57,10 @@ export function tekenFactuur(doel, f) {
       h("p", { class: "label" }, T("Gezelschap")),
       h("p", { class: "f-gez-wie" }, g.gezelschap),
       h("p", { class: "f-gez-noot" }, EN
-        ? (g.personen ? `This booking is for ${g.personen} ${g.personen === 1 ? "person" : "people"}. No more people may stay overnight.` : "Only the stated guests may stay overnight in the penthouse.")
+        ? (g.personen ? `This stay is reserved for ${g.personen} ${g.personen === 1 ? "guest" : "guests"}.` : "This stay is reserved for the stated party.")
         : g.personen
-        ? `Deze reservering geldt voor ${g.personen} ${g.personen === 1 ? "persoon" : "personen"}. Meer personen mogen er niet overnachten.`
-        : "Alleen de opgegeven personen mogen in het penthouse overnachten.")) : null,
+        ? `Het verblijf is gereserveerd voor ${g.personen} ${g.personen === 1 ? "persoon" : "personen"}.`
+        : "Het verblijf is gereserveerd voor het opgegeven gezelschap.")) : null,
     h("table", null,
       h("thead", null, h("tr", null, h("th", null, T("Omschrijving")), h("th", { class: "bedrag" }, T("Bedrag")))),
       h("tbody", null, (g.regels || []).map((r, i, alle) => [
