@@ -354,11 +354,20 @@ function factuurVenster(b, daarna, keuze) {
   const bedrag = h("input", { id: "fk-bedrag", type: "number", min: "0", step: "0.01", value: k0.korting });
   const omschr = h("input", { id: "fk-omschrijving", type: "text", maxLength: 80, value: k0.omschrijving });
   const procent = h("input", { type: "number", min: "0", max: "100", step: "1", placeholder: "%", style: "width:5.5rem" });
+  // Adres van de gast: uit de boeking, of anders uit de klantgegevens.
+  const kl = D.klanten.find((k) => k.id === b.klant_id) || {};
+  const kRegels = (kl.adres || "").split("\n");
+  const a0 = keuze?.adres || (b.adres ? { adres: b.adres, postcode: b.postcode || "", plaats: b.plaats || "", land: b.land || "" }
+    : { adres: kRegels[0] || "", postcode: "", plaats: kRegels[1] || "", land: kRegels[2] || "" });
+  const tv = (id, v, extra) => h("input", Object.assign({ id, type: "text", value: v || "" }, extra || {}));
+  const aAdres = tv("fk-adres", a0.adres, { maxLength: 150 }), aPost = tv("fk-postcode", a0.postcode, { maxLength: 20 }),
+    aPlaats = tv("fk-plaats", a0.plaats, { maxLength: 80 }), aLand = tv("fk-land", a0.land, { maxLength: 60 });
+  const adresNu = () => ({ adres: aAdres.value.trim(), postcode: aPost.value.trim(), plaats: aPlaats.value.trim(), land: aLand.value.trim() });
   const totaalEl = h("b"), kortingRij = h("tr", null, h("td", null, ""), h("td", { class: "bedrag" }, ""));
   const subRij = h("tr", null, h("td", null, h("b", null, "Huur na korting")), h("td", { class: "bedrag" }, h("b", null, "")));
   const korting = () => Math.max(0, Math.round((+bedrag.value || 0) * 100) / 100);
-  const keuzeNu = () => ({ huur: +huur.value || 0, schoonmaak: +schoon.value || 0, borg: +borg.value || 0, korting: bedrag.value, omschrijving: omschr.value, open });
-  const verzoek = () => ({ boeking_id: b.id, huur: +huur.value || 0, schoonmaak: +schoon.value || 0, borg: +borg.value || 0, korting: open ? korting() : 0, korting_omschrijving: open ? omschr.value : "" });
+  const keuzeNu = () => ({ huur: +huur.value || 0, schoonmaak: +schoon.value || 0, borg: +borg.value || 0, korting: bedrag.value, omschrijving: omschr.value, open, adres: adresNu() });
+  const verzoek = () => ({ boeking_id: b.id, huur: +huur.value || 0, schoonmaak: +schoon.value || 0, borg: +borg.value || 0, korting: open ? korting() : 0, korting_omschrijving: open ? omschr.value : "", ...adresNu() });
   const reken = () => {
     const k = open ? korting() : 0;
     kortingRij.hidden = !k; subRij.hidden = !k;
@@ -414,7 +423,14 @@ function factuurVenster(b, daarna, keuze) {
       h("tr", null, h("td", null, h("label", { for: "fk-schoonmaak" }, "Eindschoonmaak (€)")), h("td", { class: "bedrag" }, schoon)),
       h("tr", null, h("td", null, h("b", null, "Totaal verblijf")), h("td", { class: "bedrag" }, totaalEl)),
       h("tr", null, h("td", null, h("label", { for: "fk-borg" }, "Borg (€)")), h("td", { class: "bedrag" }, borg)))),
-    knop, velden, foutEl,
+    knop, velden,
+    h("h3", { style: "margin:1.2rem 0 .4rem" }, "Adres van de gast op de factuur"),
+    h("div", { class: "velden" },
+      h("label", { for: "fk-adres", class: "breed" }, "Straat en huisnummer", aAdres),
+      h("label", { for: "fk-postcode" }, "Postcode", aPost),
+      h("label", { for: "fk-plaats" }, "Plaats", aPlaats),
+      h("label", { for: "fk-land" }, "Land", aLand)),
+    foutEl,
     h("div", { class: "onder" }, h("button", { type: "button", class: "licht", onclick: () => dlg.close() }, "Annuleren"),
       h("button", { type: "button", class: "licht", onclick: voorbeeld }, "Voorbeeld factuur"),
       h("button", { type: "submit" }, "Factuur definitief maken")));
@@ -514,6 +530,13 @@ function datumKiezer(form, invoer, velden) {
 
 function boekingFormulier(b, nieuw) {
   const klantOpties = [["", "Nieuwe gast"]].concat(D.klanten.map((k) => [String(k.id), k.naam + (k.email ? ` (${k.email})` : "")]));
+  const blokBewerk = !nieuw && b.status === "geblokkeerd";
+  // Bestaande boeking zonder adres: het adres van de klant alvast invullen.
+  if (!nieuw && !blokBewerk && !b.adres) {
+    const kl = D.klanten.find((k) => k.id === b.klant_id);
+    const r = (kl?.adres || "").split("\n");
+    if (r[0]) b = { ...b, adres: r[0], postcode: "", plaats: r[1] || "", land: r[2] || "" };
+  }
   const velden = [
     nieuw && { naam: "soort", label: "Wat wil je invoeren?", type: "select", opties: [["boeking", "Boeking van een gast"], ["blokkade", "Bezet zetten zonder gast"]], breed: true },
     { naam: "aankomst", label: "Aankomst", type: "date" },
@@ -522,10 +545,10 @@ function boekingFormulier(b, nieuw) {
     { naam: "naam", label: "Naam gast", groep: "gast nieuw" },
     { naam: "email", label: "E-mail", type: "email", groep: "gast nieuw" },
     { naam: "telefoon", label: "Telefoon", groep: "gast nieuw" },
-    nieuw && { naam: "adres", label: "Adres (straat en huisnummer)", groep: "gast nieuw", breed: true },
-    nieuw && { naam: "postcode", label: "Postcode", groep: "gast nieuw" },
-    nieuw && { naam: "plaats", label: "Plaats", groep: "gast nieuw" },
-    nieuw && { naam: "land", label: "Land", groep: "gast nieuw" },
+    !blokBewerk && { naam: "adres", label: "Adres (straat en huisnummer)", groep: nieuw ? "gast nieuw" : "gast", breed: true },
+    !blokBewerk && { naam: "postcode", label: "Postcode", groep: nieuw ? "gast nieuw" : "gast" },
+    !blokBewerk && { naam: "plaats", label: "Plaats", groep: nieuw ? "gast nieuw" : "gast" },
+    !blokBewerk && { naam: "land", label: "Land", groep: nieuw ? "gast nieuw" : "gast" },
     { naam: "volwassenen", label: "Volwassenen", type: "number", heel: true, groep: "gast" },
     { naam: "kinderen", label: "Kinderen", type: "number", heel: true, groep: "gast" },
     { naam: "leeftijden", label: "Leeftijd kinderen (bijv. 6, 9)", groep: "gast" },

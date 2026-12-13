@@ -195,6 +195,14 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       await d.prepare("UPDATE boekingen SET aankomst = ?, vertrek = ?, personen = ?, volwassenen = ?, kinderen = ?, leeftijden = ?, naam = ?, email = ?, telefoon = ?, huur = ?, schoonmaak = ?, borg = ?, korting = ?, korting_omschrijving = ?, aanbetaling_ontvangen = ?, betaald = ?, notitie = ?, taal = ? WHERE id = ?")
         .bind(b.aankomst, b.vertrek, g.personen, g.volwassenen, g.kinderen, g.leeftijden, tekst(b.naam, 100), tekst(b.email, 150), tekst(b.telefoon, 40),
           getal(b.huur), getal(b.schoonmaak), getal(b.borg), kort.bedrag, kort.omschrijving, b.aanbetaling_ontvangen || b.betaald ? 1 : 0, b.betaald ? 1 : 0, tekst(b.notitie, 1000), b.taal === "en" ? "en" : "nl", id).run();
+      // Adres van de gast (kan ook later worden aangevuld): bij de boeking en bij de klant.
+      if ("adres" in b && huidig.status !== "geblokkeerd") {
+        const a = { adres: tekst(b.adres, 150), postcode: tekst(b.postcode, 20), plaats: tekst(b.plaats, 80), land: tekst(b.land, 60) };
+        if (a.adres || a.postcode || a.plaats || huidig.adres) {
+          await d.prepare("UPDATE boekingen SET adres = ?, postcode = ?, plaats = ?, land = ? WHERE id = ?").bind(a.adres, a.postcode, a.plaats, a.land, id).run();
+          if (huidig.klant_id && adresBlok(a)) await d.prepare("UPDATE klanten SET adres = ? WHERE id = ?").bind(adresBlok(a), huidig.klant_id).run();
+        }
+      }
       return json({ ok: true });
     }
 
@@ -274,6 +282,16 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       if (!voorbeeld) await d.prepare("UPDATE boekingen SET korting = ?, korting_omschrijving = ? WHERE id = ?").bind(k.bedrag, k.omschrijving, bo.id).run();
       bo.korting = k.bedrag; bo.korting_omschrijving = k.omschrijving;
     }
+    // Adres van de gast (optioneel aan te vullen in het factuurvenster): bewaard bij de boeking en de klant.
+    let adresGewijzigd = false;
+    if ("adres" in b) {
+      for (const [k, n] of [["adres", 150], ["postcode", 20], ["plaats", 80], ["land", 60]]) bo[k] = tekst(b[k], n);
+      adresGewijzigd = true;
+      if (!voorbeeld) {
+        await d.prepare("UPDATE boekingen SET adres = ?, postcode = ?, plaats = ?, land = ? WHERE id = ?").bind(bo.adres, bo.postcode, bo.plaats, bo.land, bo.id).run();
+        if (bo.klant_id) await d.prepare("UPDATE klanten SET adres = ? WHERE id = ?").bind(adresBlok(bo), bo.klant_id).run();
+      }
+    }
     const klant = bo.klant_id ? await d.prepare("SELECT * FROM klanten WHERE id = ?").bind(bo.klant_id).first() : null;
     const ins = Object.fromEntries((await d.prepare("SELECT * FROM instellingen").all()).results.map((r) => [r.sleutel, r.waarde]));
     if (!ins.afzender_naam) throw new Melding("Vul eerst je afzendergegevens in bij Instellingen.");
@@ -334,7 +352,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
     const gegevens = {
       taal: en ? "en" : "nl",
       afzender: ins, gezelschap, stroom, personen: (bo.volwassenen == null && bo.kinderen == null) ? (bo.personen || 0) : v + k, termijnen, verblijf_adres: ins.verblijf_adres || "",
-      klant: { naam: klant?.naam || bo.naam, adres: en && bo.adres ? adresBlok(bo, "en") : (klant?.adres || adresBlok(bo)), email: klant?.email || bo.email || "" },
+      klant: { naam: klant?.naam || bo.naam, adres: adresGewijzigd ? adresBlok(bo, en ? "en" : undefined) : en && bo.adres ? adresBlok(bo, "en") : (klant?.adres || adresBlok(bo)), email: klant?.email || bo.email || "" },
       regels, borg: 0, betaling, aankomst: bo.aankomst, vertrek: bo.vertrek, btw
     };
     if (voorbeeld) return json({ ok: true, voorbeeld: true, nummer, datum, gegevens, totaal });
