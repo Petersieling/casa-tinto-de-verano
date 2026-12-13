@@ -1165,6 +1165,8 @@ const VIEWS = {
           h("td", null, (() => { const bo = f.gegevens.soort !== "credit" && !f.gegevens.gecrediteerd && D.boekingen.find((x) => x.id === f.boeking_id && x.status === "bevestigd"); return bo ? betaalPil(bo, f) : ""; })()),
           h("td", null, h("div", { class: "acties" },
             h("button", { type: "button", class: "klein", onclick: () => toonFactuur(f) }, "Bekijken of afdrukken"),
+            (() => { const bo = f.gegevens.soort !== "credit" && !f.gegevens.gecrediteerd && D.boekingen.find((x) => x.id === f.boeking_id && x.status === "bevestigd");
+              return bo && bo.email ? h("button", { type: "button", class: "klein licht", title: bo.factuur_gemaild ? `Eerder gemaild op ${datum(bo.factuur_gemaild)}` : "", onclick: () => openMail(bo, "factuur") }, bo.factuur_gemaild ? "Opnieuw versturen" : "Versturen") : null; })(),
             f.gegevens.soort !== "credit" && !f.gegevens.gecrediteerd ? h("button", { type: "button", class: "klein licht", onclick: () => {
               if (!confirm(`Creditfactuur maken bij ${f.nummer}? De factuur wordt daarmee teruggedraaid.`)) return;
               const bo = D.boekingen.find((x) => x.id === f.boeking_id && x.status === "bevestigd");
