@@ -1140,6 +1140,12 @@ const VIEWS = {
           h("td", { style: "white-space:pre-line" }, k.adres || ""),
           h("td", null, String(aantal(k))),
           h("td", null, h("div", { class: "acties" },
+            h("button", { type: "button", class: "klein", onclick: () => {
+              // Nieuwe boeking voor deze klant: klant staat al gekozen, taal volgt het land van de klant.
+              const land = (k.adres || "").split("\n")[2] || "";
+              const taal = !land || /^\s*(nederland|netherlands|holland|belgi|belgique|belgium)/i.test(land) ? "nl" : "en";
+              boekingFormulier({ soort: "boeking", klant_id: String(k.id), aankomst: "", vertrek: "", volwassenen: 2, kinderen: 0, schoonmaak: SCHOONMAAK, borg: BORG, land: "Nederland", taal }, true);
+            } }, "Boeking aanmaken"),
             h("button", { type: "button", class: "klein licht", onclick: () => klantFormulier(k) }, "Bewerken"),
             h("button", { type: "button", class: "klein rood", onclick: () => { if (confirm("Deze klant verwijderen?")) doe(() => api("beheer/klant/" + k.id, "DELETE")); } }, "Verwijderen")))))))
       ) : h("p", { class: "leeg" }, "Nog geen klanten. Een klant wordt automatisch aangemaakt zodra je een aanvraag bevestigt of zelf een boeking invoert.")
