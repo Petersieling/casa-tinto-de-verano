@@ -129,19 +129,19 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
     if (await overlapt(d, b.aankomst, b.vertrek)) throw new Melding("Deze periode overlapt met een bestaande boeking of blokkade.", 409);
     const naam = tekst(b.naam, 100);
     if (!blokkade && !naam && !b.klant_id) throw new Melding("Vul de naam van de gast in of kies een klant.");
-    let klantId = null, gast = { naam, email: tekst(b.email, 150), telefoon: tekst(b.telefoon, 40) };
+    let klantId = null, gast = { naam, email: tekst(b.email, 150), telefoon: tekst(b.telefoon, 40), adres: tekst(b.adres, 150), postcode: tekst(b.postcode, 20), plaats: tekst(b.plaats, 80), land: tekst(b.land, 60) };
     if (!blokkade) {
       if (b.klant_id) {
         const k = await d.prepare("SELECT * FROM klanten WHERE id = ?").bind(+b.klant_id).first();
         if (!k) throw new Melding("Deze klant bestaat niet meer.");
-        klantId = k.id; gast = { naam: k.naam, email: k.email || "", telefoon: k.telefoon || "" };
+        klantId = k.id; gast = { naam: k.naam, email: k.email || "", telefoon: k.telefoon || "", adres: "", postcode: "", plaats: "", land: "" };
       } else klantId = await klantVoor(d, gast);
     }
     const g = leesGezelschap(b);
     const kort = blokkade ? { bedrag: 0, omschrijving: "" } : leesKorting(b);
-    const r = await d.prepare("INSERT INTO boekingen (status, aankomst, vertrek, personen, volwassenen, kinderen, leeftijden, naam, email, telefoon, klant_id, huur, schoonmaak, borg, korting, korting_omschrijving, betaald, bron, notitie, taal, aangemaakt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'handmatig', ?, ?, ?)")
+    const r = await d.prepare("INSERT INTO boekingen (status, aankomst, vertrek, personen, volwassenen, kinderen, leeftijden, naam, email, telefoon, adres, postcode, plaats, land, klant_id, huur, schoonmaak, borg, korting, korting_omschrijving, betaald, bron, notitie, taal, aangemaakt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'handmatig', ?, ?, ?)")
       .bind(blokkade ? "geblokkeerd" : "bevestigd", b.aankomst, b.vertrek, blokkade ? null : g.personen, blokkade ? null : g.volwassenen, blokkade ? null : g.kinderen, blokkade ? "" : g.leeftijden,
-        blokkade ? "" : gast.naam, blokkade ? "" : gast.email, blokkade ? "" : gast.telefoon, klantId,
+        blokkade ? "" : gast.naam, blokkade ? "" : gast.email, blokkade ? "" : gast.telefoon, blokkade ? "" : gast.adres, blokkade ? "" : gast.postcode, blokkade ? "" : gast.plaats, blokkade ? "" : gast.land, klantId,
         blokkade ? 0 : getal(b.huur), blokkade ? 0 : getal(b.schoonmaak), blokkade ? 0 : getal(b.borg), kort.bedrag, kort.omschrijving, tekst(b.notitie, 1000), b.taal === "en" ? "en" : "nl", new Date().toISOString()).run();
     return json({ ok: true, id: r.meta.last_row_id });
   }

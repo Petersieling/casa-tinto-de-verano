@@ -522,6 +522,10 @@ function boekingFormulier(b, nieuw) {
     { naam: "naam", label: "Naam gast", groep: "gast nieuw" },
     { naam: "email", label: "E-mail", type: "email", groep: "gast nieuw" },
     { naam: "telefoon", label: "Telefoon", groep: "gast nieuw" },
+    nieuw && { naam: "adres", label: "Adres (straat en huisnummer)", groep: "gast nieuw", breed: true },
+    nieuw && { naam: "postcode", label: "Postcode", groep: "gast nieuw" },
+    nieuw && { naam: "plaats", label: "Plaats", groep: "gast nieuw" },
+    nieuw && { naam: "land", label: "Land", groep: "gast nieuw" },
     { naam: "volwassenen", label: "Volwassenen", type: "number", heel: true, groep: "gast" },
     { naam: "kinderen", label: "Kinderen", type: "number", heel: true, groep: "gast" },
     { naam: "leeftijden", label: "Leeftijd kinderen (bijv. 6, 9)", groep: "gast" },
@@ -584,7 +588,7 @@ function boekingFormulier(b, nieuw) {
       werk();
     });
 }
-const nieuweBoeking = (aankomst) => boekingFormulier({ soort: "boeking", aankomst: aankomst || "", vertrek: "", volwassenen: 2, kinderen: 0, schoonmaak: SCHOONMAAK, borg: BORG }, true);
+const nieuweBoeking = (aankomst) => boekingFormulier({ soort: "boeking", aankomst: aankomst || "", vertrek: "", volwassenen: 2, kinderen: 0, schoonmaak: SCHOONMAAK, borg: BORG, land: "Nederland" }, true);
 
 function klantFormulier(k) {
   formulier(k.id ? "Klant bewerken" : "Nieuwe klant", [
