@@ -930,6 +930,7 @@ function openMail(b, soort) {
     if (soort === "bedank") await api(`beheer/boeking/${b.id}/betaling`, "POST", { bedank: "gestuurd" });
     if (soort === "borg") await api(`beheer/boeking/${b.id}/betaling`, "POST", { borg_gemaild: true });
     if (soort === "annulering") await api(`beheer/boeking/${b.id}/betaling`, "POST", { annulering_gemaild: true });
+    if (soort === "bevestig") await api(`beheer/boeking/${b.id}/betaling`, "POST", { bevestiging_gemaild: true });
     alert("De mail is verstuurd naar " + b.email + ". Een kopie staat in je eigen inbox.");
   },
   (inv, form) => {
@@ -1096,7 +1097,7 @@ const VIEWS = {
           b.status === "bevestigd" && f && b.email ? h("button", { type: "button", class: "klein" + (b.factuur_gemaild ? " licht" : ""), title: b.factuur_gemaild ? `Gemaild op ${datum(b.factuur_gemaild)}` : "Nog niet gemaild", onclick: () => openMail(b, "factuur") }, b.factuur_gemaild ? "Factuur opnieuw mailen" : "Mail factuur") : null,
           b.status === "bevestigd" && (f ? h("button", { type: "button", class: "klein licht", onclick: () => toonFactuur(f) }, "Factuur " + f.nummer)
             : h("button", { type: "button", class: "klein", onclick: () => factuurVenster(b) }, "Factuur opstellen")),
-          b.status === "bevestigd" && b.email ? h("button", { type: "button", class: "klein licht", onclick: () => openMail(b, "bevestig") }, "Mail bevestiging") : null,
+          b.status === "bevestigd" && b.email ? h("button", { type: "button", class: "klein" + (b.bevestiging_gemaild ? " licht" : ""), title: b.bevestiging_gemaild ? `Gemaild op ${datum(b.bevestiging_gemaild)}` : "Nog niet gemaild vanuit het beheer", onclick: () => openMail(b, "bevestig") }, b.bevestiging_gemaild ? "Bevestiging (gestuurd)" : "Mail bevestiging") : null,
           b.status === "bevestigd" && (D.registraties || {})[b.id] ? h("button", { type: "button", class: "klein licht", onclick: () => toonGastgegevens(b) }, "Gastgegevens") : null,
           h("button", { type: "button", class: "klein licht", onclick: () => boekingFormulier(b, false) }, "Bewerken"),
           b.status === "bevestigd" ? h("button", { type: "button", class: "klein rood", onclick: () => { if (!confirm("Deze boeking annuleren? De periode komt weer vrij op de website." + (f ? `\n\nBij deze boeking hoort factuur ${f.nummer}. Maak daarna bij Facturen een creditfactuur.` : ""))) return;
@@ -1166,7 +1167,8 @@ const VIEWS = {
           h("td", null, h("div", { class: "acties" },
             h("button", { type: "button", class: "klein", onclick: () => toonFactuur(f) }, "Bekijken of afdrukken"),
             (() => { const bo = f.gegevens.soort !== "credit" && !f.gegevens.gecrediteerd && D.boekingen.find((x) => x.id === f.boeking_id && x.status === "bevestigd");
-              return bo && bo.email ? h("button", { type: "button", class: "klein licht", title: bo.factuur_gemaild ? `Eerder gemaild op ${datum(bo.factuur_gemaild)}` : "", onclick: () => openMail(bo, "factuur") }, bo.factuur_gemaild ? "Opnieuw versturen" : "Versturen") : null; })(),
+              return bo && bo.email ? [h("button", { type: "button", class: "klein licht", title: bo.factuur_gemaild ? `Eerder gemaild op ${datum(bo.factuur_gemaild)}` : "", onclick: () => openMail(bo, "factuur") }, bo.factuur_gemaild ? "Opnieuw versturen" : "Versturen"),
+                !bo.betaald ? h("button", { type: "button", class: "klein licht", title: bo.restant_herinnerd ? `Laatste herinnering op ${datum(bo.restant_herinnerd)}` : "", onclick: () => openMail(bo, "herinnering") }, "Herinnering") : null] : null; })(),
             f.gegevens.soort !== "credit" && !f.gegevens.gecrediteerd ? h("button", { type: "button", class: "klein licht", onclick: () => {
               if (!confirm(`Creditfactuur maken bij ${f.nummer}? De factuur wordt daarmee teruggedraaid.`)) return;
               const bo = D.boekingen.find((x) => x.id === f.boeking_id && x.status === "bevestigd");
