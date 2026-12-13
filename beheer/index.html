@@ -209,6 +209,8 @@ dialog form { display: grid; gap: 1rem; padding: 1.5rem; }
   #factuur > * { break-inside: avoid; }
 }
 #factuur tr.f-sub td { font-weight: 600; background: rgba(185, 138, 46, .07); }
+details { margin-top: 1.2rem; } summary { cursor: pointer; font-weight: 600; padding: .3rem 0; }
+details.jaar { margin: .6rem 0 0 1rem; } details.jaar > summary { font-weight: 500; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -1072,7 +1074,15 @@ const VIEWS = {
       betaalSeintjes(),
       h("div", { class: "kopregel" }, h("h1", null, "Boekingen"), h("button", { type: "button", onclick: () => nieuweBoeking() }, "Boeking of blokkade toevoegen")),
       lopend.length ? tabel(lopend) : h("p", { class: "leeg" }, "Er zijn geen komende boekingen of blokkades."),
-      voorbij.length ? h("details", null, h("summary", null, `Afgelopen verblijven (${voorbij.length})`), tabel(voorbij)) : null,
+      voorbij.length ? h("details", null, h("summary", null, `Afgelopen verblijven (${voorbij.length})`),
+        // Per jaar van aankomst, nieuwste jaar bovenaan en open.
+        [...new Set(voorbij.map((b) => b.aankomst.slice(0, 4)))].map((jaar, i) => {
+          const lijst = voorbij.filter((b) => b.aankomst.startsWith(jaar));
+          const gasten = lijst.filter((b) => b.status === "bevestigd");
+          const n = gasten.reduce((t, b) => t + nachten(b.aankomst, b.vertrek), 0);
+          return h("details", { class: "jaar", open: i === 0 },
+            h("summary", null, `${jaar} (${gasten.length} ${gasten.length === 1 ? "verblijf" : "verblijven"}, ${n} nachten)`), tabel(lijst));
+        })) : null,
       vervallen.length ? h("details", null, h("summary", null, `Afgewezen en geannuleerd (${vervallen.length})`), tabel(vervallen)) : null
     ];
   },
