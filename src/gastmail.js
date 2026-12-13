@@ -95,7 +95,7 @@ export function maakGastmail(tekst, taal) {
   const alineas = tekst.trim().split(/\n\s*\n/).map((a) => {
     const regels = a.trim().split("\n");
     if (FACTUURKOP.test(regels[0])) return factuurVak(regels);
-    const kop = regels.length > 1 && regels[0].length <= 40 && !/[.,:;!?]$/.test(regels[0]) ? regels.shift() : null;
+    const kop = regels.length > 1 && regels[0].length <= 40 && !/[.,:;!?]$/.test(regels[0]) && !/: /.test(regels[0]) ? regels.shift() : null;
     // Een regel met alleen de persoonlijke link voor de gastgegevens wordt een knop.
     const gl = regels.findIndex((r) => GASTLINK.test(r.trim()));
     const gastKnop = gl >= 0 ? knopHtml(regels.splice(gl, 1)[0].trim(), en ? "Fill in guest details" : "Gegevens invullen") : "";
