@@ -53,6 +53,8 @@ function factuurVak(regels) {
 </td></tr></table>`;
 }
 
+const GASTLINK = /^https:\/\/www\.casatintodeverano\.com\/gasten\?t=[0-9a-f]{48}(&lang=(nl|en))?$/;
+const knopHtml = (url, label) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:-4px 0 20px;"><tr><td style="background:#3A2315;border-radius:24px;"><a href="${esc(url)}" style="display:inline-block;padding:11px 26px;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#FFFFFF;text-decoration:none;">${esc(label)}</a></td></tr></table>`;
 export function maakGastmail(tekst, taal) {
   const en = taal === "en";
   // Een korte eerste regel zonder punt, met tekst eronder, is een kopje en wordt vet.
@@ -60,8 +62,11 @@ export function maakGastmail(tekst, taal) {
     const regels = a.trim().split("\n");
     if (FACTUURKOP.test(regels[0])) return factuurVak(regels);
     const kop = regels.length > 1 && regels[0].length <= 40 && !/[.,:;!?]$/.test(regels[0]) ? regels.shift() : null;
+    // Een regel met alleen de persoonlijke link voor de gastgegevens wordt een knop.
+    const gl = regels.findIndex((r) => GASTLINK.test(r.trim()));
+    const gastKnop = gl >= 0 ? knopHtml(regels.splice(gl, 1)[0].trim(), en ? "Fill in guest details" : "Gegevens invullen") : "";
     const romp = linkjes(esc(regels.join("\n"))).replace(/\n/g, "<br>");
-    return `<p style="margin:0 0 16px;">${kop ? `<strong style="font-family:Georgia,'Times New Roman',serif;font-size:16px;color:#8A6016;">${esc(kop)}</strong><br>` : ""}${romp}</p>`;
+    return `<p style="margin:0 0 16px;">${kop ? `<strong style="font-family:Georgia,'Times New Roman',serif;font-size:16px;color:#8A6016;">${esc(kop)}</strong><br>` : ""}${romp}</p>${gastKnop}`;
   }).join("\n");
   const html = `<!doctype html><html lang="${en ? "en" : "nl"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#ffffff;">
