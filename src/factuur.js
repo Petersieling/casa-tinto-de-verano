@@ -27,6 +27,11 @@ export function tekenFactuur(doel, f) {
     ? (EN ? (a.btw_regel_iva_en || "Rent and final cleaning include 10% IVA (Spanish VAT). The security deposit is not subject to IVA.")
           : (a.btw_regel_iva || "De huur en de eindschoonmaak zijn inclusief 10% IVA. De borg valt buiten de IVA."))
     : (EN ? (a.btw_regel_en || "Rental exempt from IVA under article 20.Uno.23º of Spanish VAT Law 37/1992.") : (a.btw_regel || "Verhuur vrijgesteld van IVA op grond van artikel 20.Uno.23º Ley 37/1992 del IVA."));
+  // Met een toeslag voor een hond: die valt ook onder de IVA, dus noemen we hem in de standaardzin.
+  const metHond = (g.regels || []).some((r) => /^(Toeslag hond|Dog supplement)$/.test(r.omschrijving));
+  const btwTekst = metHond && g.btw
+    ? btwRegel.replace("De huur en de eindschoonmaak zijn", "De huur, de eindschoonmaak en de toeslag voor de hond zijn").replace("Rent and final cleaning include", "Rent, final cleaning and the dog supplement include")
+    : btwRegel;
   const fiscaal = a.afzender_nummer ? (g.btw && !/^\s*(NIF|NIE)/i.test(a.afzender_nummer) ? "NIF: " + a.afzender_nummer : a.afzender_nummer) : "";
   const b = g.btw;
   const btwRijen = b ? [
@@ -85,7 +90,7 @@ export function tekenFactuur(doel, f) {
               h("p", null, regelTekst(a.iban ? `IBAN: ${a.iban}` : "", a.iban_naam ? `${T("Ten name van")}: ${a.iban_naam}` : "", `${EN ? "Reference" : "Onder vermelding van"}: ${f.nummer}`)))),
     g.termijnen && g.soort !== "credit" && betaalTekst ? h("p", { class: "f-betaaltekst" }, betaalTekst) : null,
     h("div", { class: "f-voet" },
-      btwRegel ? h("p", null, btwRegel) : null,
+      btwTekst ? h("p", null, btwTekst) : null,
       h("p", { class: "f-slogan" }, "Your place under the sun"),
       h("p", null, "Casa Tinto de Verano · Punta Prima · Costa Blanca")));
 }

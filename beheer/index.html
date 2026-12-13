@@ -247,7 +247,7 @@ details.jaar { margin: .6rem 0 0 1rem; } details.jaar > summary { font-weight: 5
 </div>
 
 <script type="module">
-import { huurprijs, nachten, isDatum, SCHOONMAAK, BORG, AANBETALING, RESTANT_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, MAX_PERSONEN, BORG_TERUG_DAGEN, periodeKort } from "../src/prijzen.js";
+import { huurprijs, nachten, isDatum, SCHOONMAAK, BORG, AANBETALING, RESTANT_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, MAX_PERSONEN, BORG_TERUG_DAGEN, periodeKort, HOND_TOESLAG } from "../src/prijzen.js";
 import { tekenFactuur } from "../src/factuur.js";
 
 const $ = (s) => document.querySelector(s);
@@ -293,7 +293,8 @@ function leesDatum(tekst) {
   return isDatum(s) ? s : "";
 }
 const alsDatum = (s) => `${s.slice(8, 10)}-${s.slice(5, 7)}-${s.slice(0, 4)}`;
-const totaal = (b) => (b.huur || 0) + (b.schoonmaak || 0) - (b.korting || 0);
+const hondToeslag = (b) => (b.hond ? Math.max(0, b.hond_toeslag ?? HOND_TOESLAG) : 0);
+const totaal = (b) => (b.huur || 0) + (b.schoonmaak || 0) + hondToeslag(b) - (b.korting || 0);
 // Regel voor de korting in mails, alleen als er korting is.
 // ---- Betalingen ----
 const factuurBij = (b) => D.facturen.find((f) => f.boeking_id === b.id && f.gegevens.soort !== "credit");
@@ -349,10 +350,10 @@ async function laad() {
 // Venster bij "Maak factuur": overzicht van de bedragen, met optioneel een korting.
 function factuurVenster(b, daarna, keuze) {
   const dlg = $("#dlg"), foutEl = h("p", { class: "fout", role: "alert" });
-  const k0 = keuze || { huur: b.huur || 0, schoonmaak: b.schoonmaak || 0, borg: b.borg || 0, korting: b.korting > 0 ? b.korting : "", omschrijving: b.korting_omschrijving || "", open: (b.korting || 0) > 0 };
+  const k0 = keuze || { huur: b.huur || 0, schoonmaak: b.schoonmaak || 0, borg: b.borg || 0, hond: hondToeslag(b), korting: b.korting > 0 ? b.korting : "", omschrijving: b.korting_omschrijving || "", open: (b.korting || 0) > 0 };
   let open = k0.open;
   const geld = (id, v) => h("input", { id, type: "number", min: "0", step: "0.01", value: v, style: "width:8rem;text-align:right" });
-  const huur = geld("fk-huur", k0.huur), schoon = geld("fk-schoonmaak", k0.schoonmaak), borg = geld("fk-borg", k0.borg);
+  const huur = geld("fk-huur", k0.huur), schoon = geld("fk-schoonmaak", k0.schoonmaak), borg = geld("fk-borg", k0.borg), hond = geld("fk-hond", k0.hond);
   const bedrag = h("input", { id: "fk-bedrag", type: "number", min: "0", step: "0.01", value: k0.korting });
   const omschr = h("input", { id: "fk-omschrijving", type: "text", maxLength: 80, value: k0.omschrijving });
   const procent = h("input", { type: "number", min: "0", max: "100", step: "1", placeholder: "%", style: "width:5.5rem" });
@@ -368,15 +369,15 @@ function factuurVenster(b, daarna, keuze) {
   const totaalEl = h("b"), kortingRij = h("tr", null, h("td", null, ""), h("td", { class: "bedrag" }, ""));
   const subRij = h("tr", null, h("td", null, h("b", null, "Huur na korting")), h("td", { class: "bedrag" }, h("b", null, "")));
   const korting = () => Math.max(0, Math.round((+bedrag.value || 0) * 100) / 100);
-  const keuzeNu = () => ({ huur: +huur.value || 0, schoonmaak: +schoon.value || 0, borg: +borg.value || 0, korting: bedrag.value, omschrijving: omschr.value, open, adres: adresNu() });
-  const verzoek = () => ({ boeking_id: b.id, huur: +huur.value || 0, schoonmaak: +schoon.value || 0, borg: +borg.value || 0, korting: open ? korting() : 0, korting_omschrijving: open ? omschr.value : "", ...adresNu() });
+  const keuzeNu = () => ({ huur: +huur.value || 0, schoonmaak: +schoon.value || 0, borg: +borg.value || 0, hond: +hond.value || 0, korting: bedrag.value, omschrijving: omschr.value, open, adres: adresNu() });
+  const verzoek = () => ({ boeking_id: b.id, huur: +huur.value || 0, schoonmaak: +schoon.value || 0, borg: +borg.value || 0, ...(b.hond ? { hond_toeslag: +hond.value || 0 } : {}), korting: open ? korting() : 0, korting_omschrijving: open ? omschr.value : "", ...adresNu() });
   const reken = () => {
     const k = open ? korting() : 0;
     kortingRij.hidden = !k; subRij.hidden = !k;
     subRij.children[1].firstChild.textContent = euro((+huur.value || 0) - k);
     kortingRij.children[0].textContent = /huur|rent/i.test(omschr.value) ? omschr.value : `${omschr.value || "Korting"} op de huur`;
     kortingRij.children[1].textContent = "-" + euro(k);
-    totaalEl.textContent = euro((+huur.value || 0) + (+schoon.value || 0) - k);
+    totaalEl.textContent = euro((+huur.value || 0) + (+schoon.value || 0) + (b.hond ? +hond.value || 0 : 0) - k);
   };
   const velden = h("div", { class: "velden" },
     h("label", { for: "fk-bedrag" }, "Korting (€)", bedrag),
@@ -391,7 +392,7 @@ function factuurVenster(b, daarna, keuze) {
     if (p && (!omschr.value || /^Korting \d+%$/.test(omschr.value))) omschr.value = `Korting ${p}%`;
     reken();
   });
-  [huur, schoon, borg, bedrag, omschr].forEach((x) => x.addEventListener("input", reken));
+  [huur, schoon, borg, hond, bedrag, omschr].forEach((x) => x.addEventListener("input", reken));
   // Definitief maken: nummer wordt toegekend, daarna zie je de mail aan de gast.
   const maak = async (req) => {
     await api("beheer/factuur", "POST", req);
@@ -423,6 +424,7 @@ function factuurVenster(b, daarna, keuze) {
       h("tr", null, h("td", null, h("label", { for: "fk-huur" }, "Huur (€)")), h("td", { class: "bedrag" }, huur)),
       kortingRij, subRij,
       h("tr", null, h("td", null, h("label", { for: "fk-schoonmaak" }, "Eindschoonmaak (€)")), h("td", { class: "bedrag" }, schoon)),
+      b.hond ? h("tr", null, h("td", null, h("label", { for: "fk-hond" }, "Toeslag hond (€)")), h("td", { class: "bedrag" }, hond)) : null,
       h("tr", null, h("td", null, h("b", null, "Totaal verblijf")), h("td", { class: "bedrag" }, totaalEl)),
       h("tr", null, h("td", null, h("label", { for: "fk-borg" }, "Borg (€)")), h("td", { class: "bedrag" }, borg)))),
     knop, velden,
@@ -557,6 +559,8 @@ function boekingFormulier(b, nieuw) {
     { naam: "huur", label: "Huur (€)", type: "number", groep: "gast" },
     { naam: "schoonmaak", label: "Eindschoonmaak (€)", type: "number", groep: "gast" },
     { naam: "borg", label: "Borg (€)", type: "number", groep: "gast" },
+    { naam: "hond", label: "Hond mee (in overleg)", type: "checkbox", groep: "gast" },
+    { naam: "hond_toeslag", label: "Toeslag hond per verblijf (€)", type: "number", groep: "gast hond" },
     { naam: "korting", label: "Korting (€)", type: "number", groep: "gast korting" },
     { naam: "korting_omschrijving", label: "Omschrijving op de factuur (bijv. Korting lang verblijf)", groep: "gast korting" },
     !nieuw && { naam: "aanbetaling_ontvangen", label: "Aanbetaling ontvangen", type: "checkbox", groep: "gast" },
@@ -588,9 +592,10 @@ function boekingFormulier(b, nieuw) {
         const isBlok = nieuw ? inv.soort.value === "blokkade" : blok;
         const bestaandeKlant = nieuw && inv.klant_id.value;
         form.querySelectorAll("[data-groep]").forEach((el) => {
-          el.hidden = (isBlok && el.dataset.groep.includes("gast")) || (bestaandeKlant && el.dataset.groep.includes("nieuw")) || (el.dataset.groep.includes("korting") && !kortingOpen);
+          el.hidden = (isBlok && el.dataset.groep.includes("gast")) || (bestaandeKlant && el.dataset.groep.includes("nieuw")) || (el.dataset.groep.includes("korting") && !kortingOpen) || (el.dataset.groep.includes("hond") && !inv.hond.checked);
         });
         kortingKnop.hidden = isBlok || kortingOpen;
+        if (inv.hond.checked && inv.hond_toeslag.value === "") inv.hond_toeslag.value = HOND_TOESLAG;
         const a = leesDatum(inv.aankomst.value), v = leesDatum(inv.vertrek.value);
         if (!huurAangeraakt && a && v && nachten(a, v) > 0) {
           inv.huur.value = huurprijs(a, v);
@@ -720,7 +725,8 @@ function mailInhoudEn(b, soort) {
     ? `${groet}How lovely that you are coming! Your booking at Penthouse Casa Tinto de Verano is confirmed. We look forward to welcoming you in Punta Prima.\n\n` +
       `Your stay\nArrival: ${datumEn(b.aankomst)}, from 3 pm\nDeparture: ${datumEn(b.vertrek)}, before 10 am\nGuests: ${gezelschapEn(b)}\n\n` +
       `Arrival and departure\nNo later than 24 hours before your arrival, our contact person in Punta Prima will get in touch to arrange a time. They will welcome you in person, give you the key and be your point of contact during your stay. The times of 3 pm and 10 am are fixed. If you arrive very late or leave very early, just let us know and we will find a solution together.\n\n` +
-      `${gegevensAlinea(b)}Costs and payment\nRent: ${euroEn(b.huur)}${kortingTekst(b, true)}\nFinal cleaning: ${euroEn(b.schoonmaak)}\nTotal: ${euroEn(totaal(b))}\nSecurity deposit: ${euroEn(b.borg)}\nElectricity: ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh included\n\n${betalenEn}\n\n` +
+      `${gegevensAlinea(b)}Costs and payment\nRent: ${euroEn(b.huur)}${kortingTekst(b, true)}\nFinal cleaning: ${euroEn(b.schoonmaak)}${b.hond ? `\nDog supplement: ${euroEn(hondToeslag(b))}` : ""}\nTotal: ${euroEn(totaal(b))}\nSecurity deposit: ${euroEn(b.borg)}\nElectricity: ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh included\n\n${betalenEn}\n\n` +
+      (b.hond ? `Your dog\nBy arrangement, your dog is very welcome. We do ask you not to let the dog on the sofa or the beds, and not to leave it alone in the penthouse. Any extra cleaning or damage caused by the dog is settled with the security deposit.\n\n` : "") +
       `Good to know\nThe penthouse is for the guests you have stated. Extra guests, late departure, extra electricity use and any damage are settled with the security deposit. If the costs are higher than the deposit, you pay the difference. Everything is set out in our rental terms, ${voorwaarden}:\n${site}/huurvoorwaarden?lang=en\n\n` +
       `Any questions? Just send us an email. See you soon in Punta Prima!\n\n`
     : `${groet}Thank you for your request for Casa Tinto de Verano from ${datumEn(b.aankomst)} to ${datumEn(b.vertrek)}. Unfortunately we are unable to reserve this period for you.\n\nPerhaps another period suits you? You can see the available dates at ${site}/prijzen?lang=en\n\nWe hope to welcome you in Punta Prima another time.\n\n`;
@@ -897,7 +903,8 @@ function mailInhoud(b, soort) {
     ? `${groet}Wat leuk dat je komt! Je reservering voor Penthouse Casa Tinto de Verano is bevestigd. We kijken ernaar uit je te verwelkomen in Punta Prima.\n\n` +
       `Je verblijf\nAankomst: ${datum(b.aankomst, true)}, vanaf 15:00\nVertrek: ${datum(b.vertrek, true)}, voor 10:00\nGezelschap: ${gezelschap(b)}\n\n` +
       `Aankomst en vertrek\nUiterlijk 24 uur voor je aankomst neemt onze contactpersoon in Punta Prima contact met je op om een tijd af te spreken. Die ontvangt je persoonlijk, geeft je de sleutel en is tijdens je verblijf je aanspreekpunt. De tijden van 15:00 en 10:00 staan vast. Kom je heel laat aan of vertrek je heel vroeg, laat het ons dan weten, dan zoeken we samen een oplossing.\n\n` +
-      `${gegevensAlinea(b)}Kosten en betalen\nHuur: ${euro(b.huur)}${kortingTekst(b, false)}\nEindschoonmaak: ${euro(b.schoonmaak)}\nTotaal: ${euro(totaal(b))}\nBorg: ${euro(b.borg)}\nStroom: ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh inbegrepen\n\n${betalenNl}\n\n` +
+      `${gegevensAlinea(b)}Kosten en betalen\nHuur: ${euro(b.huur)}${kortingTekst(b, false)}\nEindschoonmaak: ${euro(b.schoonmaak)}${b.hond ? `\nToeslag hond: ${euro(hondToeslag(b))}` : ""}\nTotaal: ${euro(totaal(b))}\nBorg: ${euro(b.borg)}\nStroom: ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh inbegrepen\n\n${betalenNl}\n\n` +
+      (b.hond ? `Je hond\nJe hond is in overleg van harte welkom. Wel vragen we je de hond niet op de bank of op de bedden te laten en hem niet alleen achter te laten in het penthouse. Extra schoonmaak of schade door de hond verrekenen we met de borg.\n\n` : "") +
       `Goed om te weten\nHet penthouse is voor de personen die je hebt opgegeven. Extra gasten, te laat vertrekken, meerverbruik van stroom en eventuele schade verrekenen we met de borg. Zijn de kosten hoger dan de borg, dan betaal je het verschil. Alles staat in onze huurvoorwaarden, ${voorwaarden}:\n${link}\n\n` +
       `Heb je nog vragen? Mail ons gerust. Tot snel in Punta Prima!\n\n`
     : `${groet}Bedankt voor je aanvraag voor Casa Tinto de Verano van ${datum(b.aankomst, true)} t/m ${datum(b.vertrek, true)}. Helaas kunnen we deze periode niet voor je reserveren.\n\nMisschien past een andere periode? De vrije data bekijk je op https://www.casatintodeverano.com/prijzen\n\nWe hopen je in de toekomst alsnog te mogen verwelkomen in Punta Prima.\n\n`;
@@ -1087,7 +1094,7 @@ const VIEWS = {
       const f = factuurVan[b.id], gast = b.status === "geblokkeerd" ? (b.notitie || "Geblokkeerd") : (b.naam || "");
       return h("tr", null,
         h("td", null, periode(b), h("div", { class: "klein-tekst" }, `${nachten(b.aankomst, b.vertrek)} nachten`)),
-        h("td", null, gast, b.status !== "geblokkeerd" && gezelschap(b) ? h("div", { class: "klein-tekst" }, gezelschap(b)) : null, b.status === "bevestigd" ? regStatus(b) : null, b.taal === "en" && b.status !== "geblokkeerd" ? h("div", { class: "klein-tekst" }, "Engelstalig") : null),
+        h("td", null, gast, b.status !== "geblokkeerd" && gezelschap(b) ? h("div", { class: "klein-tekst" }, gezelschap(b) + (b.hond ? " · met hond" : "")) : null, b.status === "bevestigd" ? regStatus(b) : null, b.taal === "en" && b.status !== "geblokkeerd" ? h("div", { class: "klein-tekst" }, "Engelstalig") : null),
         h("td", null, h("span", { class: "pil " + b.status }, STATUS[b.status])),
         h("td", { class: "bedrag" }, b.status === "geblokkeerd" ? "" : euro(totaal(b))),
         h("td", null, b.status === "bevestigd" ? betaalPil(b, f) : ""),

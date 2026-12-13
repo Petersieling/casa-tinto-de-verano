@@ -1,7 +1,7 @@
 import { db, json, veilig, vandaag, tekst, getal, overlapt, agendaSleutel, Melding, adresBlok, nieuweCode, factuurLink } from "../../../src/lib.js";
 import { maakGastmail } from "../../../src/gastmail.js";
 import { zorgVoorLinks, dagelijks, linkVoor } from "../../../src/registratie.js";
-import { isDatum, nachten, naarTijd, naarIso, AANBETALING, RESTANT_DAGEN, BORG_TERUG_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, btwDeel, MAX_PERSONEN } from "../../../src/prijzen.js";
+import { isDatum, nachten, naarTijd, naarIso, AANBETALING, RESTANT_DAGEN, BORG_TERUG_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, btwDeel, MAX_PERSONEN, HOND_TOESLAG } from "../../../src/prijzen.js";
 
 // Korting bij een boeking: een bedrag in euro's en een korte omschrijving voor op de factuur. Leeg of 0 = geen korting.
 function leesKorting(b) {
@@ -143,6 +143,8 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       .bind(blokkade ? "geblokkeerd" : "bevestigd", b.aankomst, b.vertrek, blokkade ? null : g.personen, blokkade ? null : g.volwassenen, blokkade ? null : g.kinderen, blokkade ? "" : g.leeftijden,
         blokkade ? "" : gast.naam, blokkade ? "" : gast.email, blokkade ? "" : gast.telefoon, blokkade ? "" : gast.adres, blokkade ? "" : gast.postcode, blokkade ? "" : gast.plaats, blokkade ? "" : gast.land, klantId,
         blokkade ? 0 : getal(b.huur), blokkade ? 0 : getal(b.schoonmaak), blokkade ? 0 : getal(b.borg), kort.bedrag, kort.omschrijving, tekst(b.notitie, 1000), b.taal === "en" ? "en" : "nl", new Date().toISOString()).run();
+    // Hond mee (alleen in overleg): vinkje en toeslag per verblijf.
+    if (!blokkade) await d.prepare("UPDATE boekingen SET hond = ?, hond_toeslag = ? WHERE id = ?").bind(b.hond ? 1 : 0, b.hond ? getal(b.hond_toeslag) : null, r.meta.last_row_id).run();
     return json({ ok: true, id: r.meta.last_row_id });
   }
 
@@ -197,6 +199,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       await d.prepare("UPDATE boekingen SET aankomst = ?, vertrek = ?, personen = ?, volwassenen = ?, kinderen = ?, leeftijden = ?, naam = ?, email = ?, telefoon = ?, huur = ?, schoonmaak = ?, borg = ?, korting = ?, korting_omschrijving = ?, aanbetaling_ontvangen = ?, betaald = ?, notitie = ?, taal = ? WHERE id = ?")
         .bind(b.aankomst, b.vertrek, g.personen, g.volwassenen, g.kinderen, g.leeftijden, tekst(b.naam, 100), tekst(b.email, 150), tekst(b.telefoon, 40),
           getal(b.huur), getal(b.schoonmaak), getal(b.borg), kort.bedrag, kort.omschrijving, b.aanbetaling_ontvangen || b.betaald ? 1 : 0, b.betaald ? 1 : 0, tekst(b.notitie, 1000), b.taal === "en" ? "en" : "nl", id).run();
+      if ("hond" in b && huidig.status !== "geblokkeerd") await d.prepare("UPDATE boekingen SET hond = ?, hond_toeslag = ? WHERE id = ?").bind(b.hond ? 1 : 0, b.hond ? getal(b.hond_toeslag) : null, id).run();
       // Adres van de gast (kan ook later worden aangevuld): bij de boeking en bij de klant.
       if ("adres" in b && huidig.status !== "geblokkeerd") {
         const a = { adres: tekst(b.adres, 150), postcode: tekst(b.postcode, 20), plaats: tekst(b.plaats, 80), land: tekst(b.land, 60) };
@@ -279,6 +282,10 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       }
       if (!voorbeeld) await d.prepare("UPDATE boekingen SET huur = ?, schoonmaak = ?, borg = ? WHERE id = ?").bind(bo.huur, bo.schoonmaak, bo.borg, bo.id).run();
     }
+    if ("hond_toeslag" in b && bo.hond) {
+      bo.hond_toeslag = getal(b.hond_toeslag);
+      if (!voorbeeld) await d.prepare("UPDATE boekingen SET hond_toeslag = ? WHERE id = ?").bind(bo.hond_toeslag, bo.id).run();
+    }
     if ("korting" in b) {
       const k = leesKorting({ ...b, huur: bo.huur, schoonmaak: bo.schoonmaak });
       if (!voorbeeld) await d.prepare("UPDATE boekingen SET korting = ?, korting_omschrijving = ? WHERE id = ?").bind(k.bedrag, k.omschrijving, bo.id).run();
@@ -310,7 +317,10 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
     if (kortingRegel) regels.push(kortingRegel);
     const schoonmaakRegel = bo.schoonmaak ? { omschrijving: en ? "Final cleaning" : "Eindschoonmaak", bedrag: bo.schoonmaak } : null;
     if (schoonmaakRegel) regels.push(schoonmaakRegel);
-    const verblijf = (bo.huur || 0) + (bo.schoonmaak || 0) - korting;
+    const hond = bo.hond ? Math.max(0, bo.hond_toeslag ?? HOND_TOESLAG) : 0;
+    const hondRegel = hond ? { omschrijving: en ? "Dog supplement" : "Toeslag hond", bedrag: hond } : null;
+    if (hondRegel) regels.push(hondRegel);
+    const verblijf = (bo.huur || 0) + (bo.schoonmaak || 0) + hond - korting;
     if (bo.borg) regels.push({ omschrijving: en ? `Security deposit (refunded within ${BORG_TERUG_DAGEN} days after departure, after inspection of the penthouse)` : `Borg (terug binnen ${BORG_TERUG_DAGEN} dagen na vertrek, na controle van het penthouse)`, bedrag: bo.borg });
     const totaal = regels.reduce((s, r) => s + r.bedrag, 0);
     // IVA: huur en eindschoonmaak zijn inclusief 10% IVA voor het deel van het verblijf vanaf 1 december 2026. De borg valt erbuiten.
@@ -321,7 +331,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       const metBtw = Math.round(verblijf * deel * 100) / 100;
       const bedrag = Math.round((metBtw - metBtw / (1 + BTW_TARIEF)) * 100) / 100;
       btw = { tarief: Math.round(BTW_TARIEF * 100), grondslag: Math.round((metBtw - bedrag) * 100) / 100, bedrag, met_btw: metBtw, vrijgesteld: Math.round((verblijf - metBtw) * 100) / 100 };
-      regels[0].btw = true; if (schoonmaakRegel) schoonmaakRegel.btw = true; if (kortingRegel) kortingRegel.btw = true;
+      regels[0].btw = true; if (schoonmaakRegel) schoonmaakRegel.btw = true; if (kortingRegel) kortingRegel.btw = true; if (hondRegel) hondRegel.btw = true;
     }
     const euro = (n) => new Intl.NumberFormat(en ? "en-GB" : "nl-NL", { style: "currency", currency: "EUR" }).format(n);
     const aanbetaling = Math.round(verblijf * AANBETALING);
@@ -353,7 +363,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
         : `${v} ${v === 1 ? "volwassene" : "volwassenen"}` + (k ? `, ${k} ${k === 1 ? "kind" : "kinderen"}${bo.leeftijden ? ` (${bo.leeftijden} jaar)` : ""}` : "");
     const gegevens = {
       taal: en ? "en" : "nl",
-      afzender: ins, gezelschap, stroom, personen: (bo.volwassenen == null && bo.kinderen == null) ? (bo.personen || 0) : v + k, termijnen, verblijf_adres: ins.verblijf_adres || "",
+      afzender: ins, gezelschap: gezelschap && bo.hond ? gezelschap + (en ? " and a dog" : " en een hond") : gezelschap, stroom, personen: (bo.volwassenen == null && bo.kinderen == null) ? (bo.personen || 0) : v + k, termijnen, verblijf_adres: ins.verblijf_adres || "",
       klant: { naam: klant?.naam || bo.naam, adres: adresGewijzigd ? adresBlok(bo, en ? "en" : undefined) : en && bo.adres ? adresBlok(bo, "en") : (klant?.adres || adresBlok(bo)), email: klant?.email || bo.email || "" },
       regels, borg: 0, betaling, aankomst: bo.aankomst, vertrek: bo.vertrek, btw
     };

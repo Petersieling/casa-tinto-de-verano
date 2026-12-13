@@ -28,6 +28,7 @@ export const KWH_PER_WEEK = 120;      // inbegrepen elektriciteit per week, het 
 export const AANBETALING = 0.30;     // deel van huur en eindschoonmaak dat bij boeking wordt betaald
 export const RESTANT_DAGEN = 56;     // restant en borg uiterlijk 8 weken voor aankomst, gelijk aan de annuleringsgrens
 export const ANNULEER_DAGEN = 56;    // tot 8 weken voor aankomst is alleen de aanbetaling verschuldigd
+export const HOND_TOESLAG = 75;     // toeslag per verblijf voor een hond (alleen in overleg, via het beheer)
 export const BORG_TERUG_DAGEN = 14;  // borg terug binnen 2 weken na vertrek
 export const KWH_PRIJS = 0.35; // euro per kWh boven het inbegrepen verbruik
 
