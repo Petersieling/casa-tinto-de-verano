@@ -349,8 +349,8 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
     const gezelschap = bo.volwassenen == null && bo.kinderen == null
       ? (bo.personen ? (en ? `${bo.personen} people` : `${bo.personen} personen`) : "")
       : en
-        ? `${v} ${v === 1 ? "adult" : "adults"}` + (k ? `, ${k} ${k === 1 ? "child" : "children"}${bo.leeftijden ? ` (aged ${bo.leeftijden})` : ""}` : ", no children")
-        : `${v} ${v === 1 ? "volwassene" : "volwassenen"}` + (k ? `, ${k} ${k === 1 ? "kind" : "kinderen"}${bo.leeftijden ? ` (${bo.leeftijden} jaar)` : ""}` : ", geen kinderen");
+        ? `${v} ${v === 1 ? "adult" : "adults"}` + (k ? `, ${k} ${k === 1 ? "child" : "children"}${bo.leeftijden ? ` (aged ${bo.leeftijden})` : ""}` : "")
+        : `${v} ${v === 1 ? "volwassene" : "volwassenen"}` + (k ? `, ${k} ${k === 1 ? "kind" : "kinderen"}${bo.leeftijden ? ` (${bo.leeftijden} jaar)` : ""}` : "");
     const gegevens = {
       taal: en ? "en" : "nl",
       afzender: ins, gezelschap, stroom, personen: (bo.volwassenen == null && bo.kinderen == null) ? (bo.personen || 0) : v + k, termijnen, verblijf_adres: ins.verblijf_adres || "",

@@ -275,7 +275,7 @@ const datumEn = (iso) => new Intl.DateTimeFormat("en-GB", { weekday: undefined, 
 function gezelschapEn(b) {
   if (b.volwassenen == null && b.kinderen == null) return b.personen ? `${b.personen} people` : "";
   const v = b.volwassenen || 0, k = b.kinderen || 0;
-  return `${v} ${v === 1 ? "adult" : "adults"}` + (k ? `, ${k} ${k === 1 ? "child" : "children"}` + (b.leeftijden ? ` (aged ${b.leeftijden})` : "") : ", no children");
+  return `${v} ${v === 1 ? "adult" : "adults"}` + (k ? `, ${k} ${k === 1 ? "child" : "children"}` + (b.leeftijden ? ` (aged ${b.leeftijden})` : "") : "");
 }
 // "2 volwassenen, 1 kind (6 jaar)"; bij oudere boekingen alleen het aantal personen.
 function gezelschap(b) {
@@ -283,7 +283,6 @@ function gezelschap(b) {
   const v = b.volwassenen || 0, k = b.kinderen || 0;
   let t = `${v} ${v === 1 ? "volwassene" : "volwassenen"}`;
   if (k) t += `, ${k} ${k === 1 ? "kind" : "kinderen"}` + (b.leeftijden ? ` (${b.leeftijden} jaar)` : "");
-  else t += ", geen kinderen";
   return t;
 }
 // Datums typ je als dag-maand-jaar (04-07-2027); opgeslagen wordt jaar-maand-dag.
@@ -1247,7 +1246,7 @@ function voorbeeldFactuur(ins, taal) {
     nummer: en ? "SAMPLE" : "VOORBEELD", datum: new Date().toISOString().slice(0, 10), totaal,
     gegevens: {
       taal: en ? "en" : "nl", afzender: ins, verblijf_adres: ins.verblijf_adres || "", aankomst, vertrek, personen: 2,
-      gezelschap: en ? "2 adults, no children" : "2 volwassenen, geen kinderen",
+      gezelschap: en ? "2 adults" : "2 volwassenen",
       klant: { naam: en ? "Sample Guest" : "Voorbeeld Gast", adres: en ? "1 Sample Street\nLondon SW1A 1AA\nUnited Kingdom" : "Voorbeeldstraat 1\n1234 AB Utrecht\nNederland", email: "gast@example.com" },
       regels: [
         { omschrijving: en ? `Rent Casa Tinto de Verano, ${dt(aankomst)} to ${dt(vertrek)} (${n} nights)` : `Huur Casa Tinto de Verano, ${dt(aankomst)} t/m ${dt(vertrek)} (${n} nachten)`, bedrag: huur, btw: true },
