@@ -318,7 +318,8 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
     const schoonmaakRegel = bo.schoonmaak ? { omschrijving: en ? "Final cleaning" : "Eindschoonmaak", bedrag: bo.schoonmaak } : null;
     if (schoonmaakRegel) regels.push(schoonmaakRegel);
     const hond = bo.hond ? Math.max(0, bo.hond_toeslag ?? HOND_TOESLAG) : 0;
-    const hondRegel = hond ? { omschrijving: en ? "Dog supplement" : "Toeslag hond", bedrag: hond } : null;
+    // Hond mee: altijd een regel, ook bij € 0 (dan staat erbij dat het kosteloos is).
+    const hondRegel = bo.hond ? { omschrijving: hond ? (en ? "Dog supplement" : "Toeslag hond") : (en ? "Dog supplement (free of charge)" : "Toeslag hond (kosteloos)"), bedrag: hond } : null;
     if (hondRegel) regels.push(hondRegel);
     const verblijf = (bo.huur || 0) + (bo.schoonmaak || 0) + hond - korting;
     if (bo.borg) regels.push({ omschrijving: en ? `Security deposit (refunded within ${BORG_TERUG_DAGEN} days after departure, after inspection of the penthouse)` : `Borg (terug binnen ${BORG_TERUG_DAGEN} dagen na vertrek, na controle van het penthouse)`, bedrag: bo.borg });
@@ -331,7 +332,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       const metBtw = Math.round(verblijf * deel * 100) / 100;
       const bedrag = Math.round((metBtw - metBtw / (1 + BTW_TARIEF)) * 100) / 100;
       btw = { tarief: Math.round(BTW_TARIEF * 100), grondslag: Math.round((metBtw - bedrag) * 100) / 100, bedrag, met_btw: metBtw, vrijgesteld: Math.round((verblijf - metBtw) * 100) / 100 };
-      regels[0].btw = true; if (schoonmaakRegel) schoonmaakRegel.btw = true; if (kortingRegel) kortingRegel.btw = true; if (hondRegel) hondRegel.btw = true;
+      regels[0].btw = true; if (schoonmaakRegel) schoonmaakRegel.btw = true; if (kortingRegel) kortingRegel.btw = true; if (hondRegel && hond) hondRegel.btw = true;
     }
     const euro = (n) => new Intl.NumberFormat(en ? "en-GB" : "nl-NL", { style: "currency", currency: "EUR" }).format(n);
     const aanbetaling = Math.round(verblijf * AANBETALING);
@@ -363,7 +364,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
         : `${v} ${v === 1 ? "volwassene" : "volwassenen"}` + (k ? `, ${k} ${k === 1 ? "kind" : "kinderen"}${bo.leeftijden ? ` (${bo.leeftijden} jaar)` : ""}` : "");
     const gegevens = {
       taal: en ? "en" : "nl",
-      afzender: ins, gezelschap: gezelschap && bo.hond ? gezelschap + (en ? " and a dog" : " en een hond") : gezelschap, stroom, personen: (bo.volwassenen == null && bo.kinderen == null) ? (bo.personen || 0) : v + k, termijnen, verblijf_adres: ins.verblijf_adres || "",
+      hond: !!bo.hond, afzender: ins, gezelschap: gezelschap && bo.hond ? gezelschap + (en ? " and a dog" : " en een hond") : gezelschap, stroom, personen: (bo.volwassenen == null && bo.kinderen == null) ? (bo.personen || 0) : v + k, termijnen, verblijf_adres: ins.verblijf_adres || "",
       klant: { naam: klant?.naam || bo.naam, adres: adresGewijzigd ? adresBlok(bo, en ? "en" : undefined) : en && bo.adres ? adresBlok(bo, "en") : (klant?.adres || adresBlok(bo)), email: klant?.email || bo.email || "" },
       regels, borg: 0, betaling, aankomst: bo.aankomst, vertrek: bo.vertrek, btw
     };
