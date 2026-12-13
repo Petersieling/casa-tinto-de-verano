@@ -6,7 +6,9 @@ name: Dagelijkse controle
 
 on:
   schedule:
-    # 07:53 UTC = 08:53 in de winter, 09:53 in de zomer (Nederlandse/Spaanse tijd).
+    # Twee keer per ochtend, omdat GitHub geplande taken soms flink later start.
+    # 05:17 en 07:53 UTC = 06:17 en 08:53 in de winter, 07:17 en 09:53 in de zomer.
+    - cron: "17 5 * * *"
     - cron: "53 7 * * *"
   workflow_dispatch:
 

@@ -575,6 +575,7 @@ function boekingFormulier(b, nieuw) {
         inv.kinderen.max = String(MAX_PERSONEN - (+inv.volwassenen.value || 0));
         const te = (+inv.volwassenen.value || 0) + (+inv.kinderen.value || 0) > MAX_PERSONEN;
         personenFout.textContent = te ? `Het penthouse is voor maximaal ${MAX_PERSONEN} personen, volwassenen en kinderen samen.` : "";
+        personenFout.hidden = !te;
         form.querySelector("[type=submit]").disabled = te;
       };
       inv.volwassenen.addEventListener("input", telPersonen); inv.kinderen.addEventListener("input", telPersonen); telPersonen();
