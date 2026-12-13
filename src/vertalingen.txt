@@ -1593,8 +1593,8 @@ Most chosen
 Alle landen
 All countries
 
-Gast 1 is de hoofdhuurder en moet 18 jaar of ouder zijn.
-Guest 1 is the main tenant and must be 18 or older.
+Gast 1 is de hoofdhuurder en moet minimaal 24 jaar zijn.
+Guest 1 is the main tenant and must be at least 24 years old.
 
 Vul een telefoonnummer in waarop we je tijdens je verblijf kunnen bereiken.
 Please enter a phone number where we can reach you during your stay.

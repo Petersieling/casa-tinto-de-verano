@@ -71,7 +71,7 @@ export function leesGasten(invoer, boeking) {
     // Bij een Spaanse DNI of NIE vraagt SES ook het supportnummer (número de soporte) van de kaart.
     if (r.document === "dni" || r.document === "nie") { if (r.soporte.length < 5) throw new Invoerfout(`Vul het supportnummer (número de soporte) van ${nr} in. Dat staat op de DNI- of NIE-kaart.`); }
     else r.soporte = "";
-    if (i === 0 && leeftijd < 18) throw new Invoerfout("Gast 1 is de hoofdhuurder en moet 18 jaar of ouder zijn.");
+    if (i === 0 && leeftijd < 24) throw new Invoerfout("Gast 1 is de hoofdhuurder en moet minimaal 24 jaar zijn.");
     if (leeftijd < 18 && !r.verwantschap) throw new Invoerfout(`Kies wat ${nr} is van gast 1 (bijvoorbeeld kind of kleinkind).`);
     if (leeftijd >= 18) r.verwantschap = "";
     if (r.zelfde_adres) { r.adres = r.postcode = r.plaats = r.land = ""; }
