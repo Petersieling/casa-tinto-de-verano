@@ -17,7 +17,8 @@ export const VERWANTSCHAP = [["kind", "Kind"], ["kleinkind", "Kleinkind"], ["bro
 
 const dagenTussen = (van, tot) => Math.round((Date.parse(tot + "T12:00:00Z") - Date.parse(van + "T12:00:00Z")) / 864e5);
 const nlDatum = (iso) => new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
-export const linkVoor = (token, taal) => `${SITE}/gasten?t=${token}${taal === "en" ? "&lang=en" : ""}`;
+// De taal staat altijd in de link, zodat de pagina opent in de taal van de mail (niet die van de telefoon).
+export const linkVoor = (token, taal) => `${SITE}/gasten?t=${token}&lang=${taal === "en" ? "en" : "nl"}`;
 
 function nieuwToken() {
   const b = new Uint8Array(24); crypto.getRandomValues(b);

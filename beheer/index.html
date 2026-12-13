@@ -585,6 +585,12 @@ function boekingFormulier(b, nieuw) {
       inv.volwassenen.addEventListener("input", telPersonen); inv.kinderen.addEventListener("input", telPersonen); telPersonen();
       inv.huur.addEventListener("input", () => { huurAangeraakt = true; });
       form.addEventListener("input", werk);
+      // Taal volgt het land: Nederland of België → Nederlands, elk ander land → Engels.
+      const taalVoorLand = (l) => /^\s*(nederland|netherlands|holland|belgi|belgique|belgium|nl\s*$|be\s*$)/i.test(l || "") ? "nl" : "en";
+      if (nieuw) {
+        inv.land.addEventListener("input", () => { if (inv.land.value.trim()) inv.taal.value = taalVoorLand(inv.land.value); });
+        inv.klant_id.addEventListener("change", () => { const k = D.klanten.find((k) => String(k.id) === inv.klant_id.value); if (k && k.land) inv.taal.value = taalVoorLand(k.land); });
+      }
       werk();
     });
 }
@@ -740,7 +746,7 @@ function bedankInhoud(b) {
   const en = b.taal === "en";
   const tekst = en
     ? `Dear ${b.naam || "guest"},\n\nThank you for staying with us at Casa Tinto de Verano! We hope you enjoyed the sun, the roof terrace and Punta Prima, and that you had a good journey home.\n\nWould you help us?\nCould you write a few words in our guestbook? Future guests find it very helpful, and we love reading it too. It only takes a minute:\nhttps://www.casatintodeverano.com/gastenboek?lang=en\n\nYour security deposit\nWe will refund your deposit within 14 days of your departure. You will receive a separate message about it.\n\nWe hope to welcome you again! Would you like to come back? Simply book again through our website.`
-    : `Beste ${b.naam || "gast"},\n\nBedankt dat je bij ons in Casa Tinto de Verano hebt verbleven! We hopen dat je hebt genoten van de zon, het dakterras en Punta Prima, en dat je goed thuis bent gekomen.\n\nWil je ons helpen?\nZou je een paar woorden in ons gastenboek willen schrijven? Toekomstige gasten hebben daar veel aan, en wij lezen het zelf ook heel graag. Het kost je maar een minuut:\nhttps://www.casatintodeverano.com/gastenboek\n\nJe borg\nBinnen 14 dagen na je vertrek storten we de borg terug. Je krijgt daar nog een bericht over.\n\nGraag tot een volgende keer! Wil je nog eens komen? Reserveer dan gewoon weer via onze website.`;
+    : `Beste ${b.naam || "gast"},\n\nBedankt dat je bij ons in Casa Tinto de Verano hebt verbleven! We hopen dat je hebt genoten van de zon, het dakterras en Punta Prima, en dat je goed thuis bent gekomen.\n\nWil je ons helpen?\nZou je een paar woorden in ons gastenboek willen schrijven? Toekomstige gasten hebben daar veel aan, en wij lezen het zelf ook heel graag. Het kost je maar een minuut:\nhttps://www.casatintodeverano.com/gastenboek?lang=nl\n\nJe borg\nBinnen 14 dagen na je vertrek storten we de borg terug. Je krijgt daar nog een bericht over.\n\nGraag tot een volgende keer! Wil je nog eens komen? Reserveer dan gewoon weer via onze website.`;
   return { onderwerp: en ? "Thank you for your stay at Casa Tinto de Verano" : "Bedankt voor je verblijf in Casa Tinto de Verano", tekst };
 }
 // Venster om de borg af te rekenen: meterstanden, eventuele inhoudingen, mail aan de gast en terugbetaald.
@@ -819,7 +825,7 @@ function mailInhoud(b, soort) {
     ? `Je ontvangt binnenkort de factuur. Omdat je aankomst binnen 8 weken is, betaal je het volledige bedrag en de borg direct na ontvangst.`
     : `Je ontvangt binnenkort de factuur. De aanbetaling van ${euro(aanbetaling)} betaal je binnen 7 dagen, het restant en de borg uiterlijk ${datum(uiterlijkIso, true)}.`;
   // Via de website heeft de gast het vakje voor de huurvoorwaarden aangevinkt; bij een zelf ingevoerde boeking niet.
-  const link = "https://www.casatintodeverano.com/huurvoorwaarden";
+  const link = "https://www.casatintodeverano.com/huurvoorwaarden?lang=nl";
   const voorwaarden = b.bron === "site"
     ? "waarmee je bij je aanvraag akkoord bent gegaan"
     : `waarmee je akkoord gaat als je ${uiterlijkIso <= D.vandaag ? "de factuur" : "de aanbetaling"} betaalt`;

@@ -150,4 +150,4 @@ export function nieuweCode() {
   return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 export const SITE_URL = "https://www.casatintodeverano.com";
-export const factuurLink = (token, taal) => `${SITE_URL}/factuur?t=${token}${taal === "en" ? "&lang=en" : ""}`;
+export const factuurLink = (token, taal) => `${SITE_URL}/factuur?t=${token}&lang=${taal === "en" ? "en" : "nl"}`;
