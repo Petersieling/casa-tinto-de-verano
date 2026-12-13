@@ -1,0 +1,9 @@
+# Beheer en gedeelde scripts altijd vers ophalen, zodat na een wijziging meteen de nieuwe versie te zien is.
+/beheer
+  Cache-Control: no-cache
+/beheer/*
+  Cache-Control: no-cache
+/src/*
+  Cache-Control: no-cache
+/factuur
+  Cache-Control: no-cache
