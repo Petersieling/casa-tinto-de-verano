@@ -53,6 +53,7 @@ function factuurVak(regels) {
 </td></tr></table>`;
 }
 
+const VOORWAARDEN = /^https:\/\/www\.casatintodeverano\.com\/huurvoorwaarden(\?lang=(nl|en))?$/;
 const GASTLINK = /^https:\/\/www\.casatintodeverano\.com\/gasten\?t=[0-9a-f]{48}(&lang=(nl|en))?$/;
 const knopHtml = (url, label) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:-4px 0 20px;"><tr><td style="background:#3A2315;border-radius:24px;"><a href="${esc(url)}" style="display:inline-block;padding:11px 26px;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#FFFFFF;text-decoration:none;">${esc(label)}</a></td></tr></table>`;
 export function maakGastmail(tekst, taal) {
@@ -65,7 +66,13 @@ export function maakGastmail(tekst, taal) {
     // Een regel met alleen de persoonlijke link voor de gastgegevens wordt een knop.
     const gl = regels.findIndex((r) => GASTLINK.test(r.trim()));
     const gastKnop = gl >= 0 ? knopHtml(regels.splice(gl, 1)[0].trim(), en ? "Fill in guest details" : "Gegevens invullen") : "";
-    const romp = linkjes(esc(regels.join("\n"))).replace(/\n/g, "<br>");
+    if (gl > 0) regels[gl - 1] = regels[gl - 1].replace(/:\s*$/, ".");
+    // Losse link naar de huurvoorwaarden: het woord zelf wordt de link, de lange URL verdwijnt.
+    const vl = regels.findIndex((r) => VOORWAARDEN.test(r.trim()));
+    let vUrl = null;
+    if (vl > 0) { vUrl = regels.splice(vl, 1)[0].trim(); regels[vl - 1] = regels[vl - 1].replace(/:\s*$/, "."); }
+    let romp = linkjes(esc(regels.join("\n"))).replace(/\n/g, "<br>");
+    if (vUrl) romp = romp.replace(/huurvoorwaarden|rental terms/, (w) => `<a href="${esc(vUrl)}" style="color:#8A6016;">${w}</a>`);
     return `<p style="margin:0 0 16px;">${kop ? `<strong style="font-family:Georgia,'Times New Roman',serif;font-size:16px;color:#8A6016;">${esc(kop)}</strong><br>` : ""}${romp}</p>${gastKnop}`;
   }).join("\n");
   const html = `<!doctype html><html lang="${en ? "en" : "nl"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
