@@ -775,6 +775,42 @@ function bedankInhoud(b) {
     : `Beste ${b.naam || "gast"},\n\nBedankt dat je bij ons in Casa Tinto de Verano hebt verbleven! We hopen dat je hebt genoten van de zon, het dakterras en Punta Prima, en dat je goed thuis bent gekomen.\n\nWil je ons helpen?\nZou je een paar woorden in ons gastenboek willen schrijven? Toekomstige gasten hebben daar veel aan, en wij lezen het zelf ook heel graag. Het kost je maar een minuut:\nhttps://www.casatintodeverano.com/gastenboek?lang=nl\n\nJe borg\nBinnen 14 dagen na je vertrek storten we de borg terug. Je krijgt daar nog een bericht over.\n\nGraag tot een volgende keer! Wil je nog eens komen? Reserveer dan gewoon weer via onze website.`;
   return { onderwerp: en ? "Thank you for your stay at Casa Tinto de Verano" : "Bedankt voor je verblijf in Casa Tinto de Verano", tekst };
 }
+// Annuleringsmail: bevestigt de annulering en de afrekening volgens de huurvoorwaarden.
+// Tot 8 weken voor aankomst: de aanbetaling wordt ingehouden. Binnen 8 weken: huur en eindschoonmaak zijn verschuldigd. Een betaalde borg gaat altijd terug.
+function annuleringInhoud(b) {
+  const en = b.taal === "en", E = en ? euroEn : euro, D2 = (iso) => en ? datumEn(iso) : datum(iso, true);
+  const f = factuurBij(b), t = f ? f.gegevens.termijnen || [] : [];
+  const verblijf = totaal(b);
+  const aanbetaling = t.length === 2 ? t[0].bedrag : Math.round(verblijf * AANBETALING);
+  const grens = plusDagen(b.aankomst, -RESTANT_DAGEN), laat = D.vandaag > grens;
+  // Wat is er al betaald voor het verblijf (zonder borg)?
+  const betaaldVerblijf = b.betaald ? verblijf : b.aanbetaling_ontvangen ? aanbetaling : 0;
+  const borgBetaald = b.betaald && b.borg > 0;
+  const verschuldigd = laat ? verblijf : aanbetaling;
+  const verschil = Math.round((verschuldigd - betaaldVerblijf) * 100) / 100;
+  let afrekening;
+  if (en) {
+    afrekening = laat
+      ? `You have cancelled within 8 weeks of arrival. Under our rental terms, the full amount for rent and final cleaning of ${E(verblijf)} is due.`
+      : `You have cancelled more than 8 weeks before arrival. Under our rental terms, the down payment of ${E(aanbetaling)} ${betaaldVerblijf > 0 ? "is retained" : "is due"}.`;
+    if (verschil > 0) afrekening += betaaldVerblijf > 0 ? ` You have paid ${E(betaaldVerblijf)}. We kindly ask you to transfer the remaining ${E(verschil)} within 14 days.` : ` We kindly ask you to transfer this amount within 14 days.`;
+    else if (verschil < 0) afrekening += ` You have paid ${E(betaaldVerblijf)}. We will refund the remaining ${E(-verschil)} to your account within 14 days.`;
+    else afrekening += laat ? " You have already paid this amount." : " Nothing else is outstanding and you do not need to pay anything further.";
+    if (borgBetaald) afrekening += `\nWe will refund the security deposit of ${E(b.borg)} to your account within 14 days.`;
+  } else {
+    afrekening = laat
+      ? `Je annuleert binnen 8 weken voor aankomst. Volgens onze huurvoorwaarden is het volledige bedrag voor huur en eindschoonmaak van ${E(verblijf)} verschuldigd.`
+      : `Je annuleert meer dan 8 weken voor aankomst. Volgens onze huurvoorwaarden ${betaaldVerblijf > 0 ? `wordt de aanbetaling van ${E(aanbetaling)} ingehouden` : `is de aanbetaling van ${E(aanbetaling)} verschuldigd`}.`;
+    if (verschil > 0) afrekening += betaaldVerblijf > 0 ? ` Je hebt ${E(betaaldVerblijf)} betaald. Wij vragen je het resterende bedrag van ${E(verschil)} binnen 14 dagen over te maken.` : ` Wij vragen je dit bedrag binnen 14 dagen over te maken.`;
+    else if (verschil < 0) afrekening += ` Je hebt ${E(betaaldVerblijf)} betaald. Het verschil van ${E(-verschil)} storten wij binnen 14 dagen terug op je rekening.`;
+    else afrekening += laat ? " Je hebt dit bedrag al voldaan." : " Er staat verder niets meer open en je hoeft niets meer te betalen.";
+    if (borgBetaald) afrekening += `\nDe borg van ${E(b.borg)} storten wij binnen 14 dagen terug op je rekening.`;
+  }
+  const tekst = en
+    ? `Dear ${b.naam || "guest"},\n\nWe hereby confirm the cancellation of your booking at Casa Tinto de Verano for the stay from ${D2(b.aankomst)} to ${D2(b.vertrek)}. We received your cancellation on ${D2(D.vandaag)}.\n\nSettlement\n${afrekening}\n\nWe are sorry that your stay will not go ahead. You are always very welcome to make a new booking in Punta Prima.`
+    : `Beste ${b.naam || "gast"},\n\nHierbij bevestigen wij de annulering van je reservering bij Casa Tinto de Verano voor het verblijf van ${D2(b.aankomst)} t/m ${D2(b.vertrek)}. Wij hebben je annulering ontvangen op ${D2(D.vandaag)}.\n\nAfrekening\n${afrekening}\n\nWij vinden het jammer dat je verblijf niet doorgaat. Je bent altijd van harte welkom voor een nieuwe reservering in Punta Prima.`;
+  return { onderwerp: en ? "Cancellation confirmed – Casa Tinto de Verano" : "Bevestiging annulering – Casa Tinto de Verano", tekst };
+}
 // Venster om de borg af te rekenen: meterstanden, eventuele inhoudingen, mail aan de gast en terugbetaald.
 function borgVenster(b) {
   const dlg = $("#dlg"), foutEl = h("p", { class: "fout", role: "alert" });
@@ -840,6 +876,7 @@ function mailInhoud(b, soort) {
   if (soort === "herinnering") return herinneringInhoud(b);
   if (soort === "factuur") return factuurInhoud(b);
   if (soort === "bedank") return bedankInhoud(b);
+  if (soort === "annulering") return annuleringInhoud(b);
   if (soort === "borg") return borgInhoud(b);
   if (b.taal === "en") return mailInhoudEn(b, soort);
   const groet = `Beste ${b.naam || "gast"},\n\n`;
@@ -881,7 +918,7 @@ function openMail(b, soort) {
   if (!b.email) return;
   const inhoud = mailInhoud(b, soort);
   if (!D.mailVersturen) return openMailprogramma(b, inhoud);
-  const TITELS = { bevestig: "Bevestiging aan ", afwijs: "Afwijzing aan ", herinnering: "Betaalherinnering aan ", factuur: "Factuur aan ", bedank: "Bedankmail aan ", borg: "Afrekening borg aan " };
+  const TITELS = { bevestig: "Bevestiging aan ", afwijs: "Afwijzing aan ", herinnering: "Betaalherinnering aan ", factuur: "Factuur aan ", bedank: "Bedankmail aan ", borg: "Afrekening borg aan ", annulering: "Annuleringsmail aan " };
   formulier((TITELS[soort] || "Mail aan ") + (b.naam || "de gast") + (b.taal === "en" ? " (in het Engels)" : ""), [
     { naam: "onderwerp", label: "Onderwerp", breed: true },
     { naam: "tekst", label: "Bericht (je handtekening met logo komt er vanzelf onder)", type: "textarea", rijen: 16, breed: true }
@@ -892,6 +929,7 @@ function openMail(b, soort) {
     if (soort === "factuur") await api(`beheer/boeking/${b.id}/betaling`, "POST", { factuur_gemaild: true });
     if (soort === "bedank") await api(`beheer/boeking/${b.id}/betaling`, "POST", { bedank: "gestuurd" });
     if (soort === "borg") await api(`beheer/boeking/${b.id}/betaling`, "POST", { borg_gemaild: true });
+    if (soort === "annulering") await api(`beheer/boeking/${b.id}/betaling`, "POST", { annulering_gemaild: true });
     alert("De mail is verstuurd naar " + b.email + ". Een kopie staat in je eigen inbox.");
   },
   (inv, form) => {
@@ -1061,7 +1099,10 @@ const VIEWS = {
           b.status === "bevestigd" && b.email ? h("button", { type: "button", class: "klein licht", onclick: () => openMail(b, "bevestig") }, "Mail bevestiging") : null,
           b.status === "bevestigd" && (D.registraties || {})[b.id] ? h("button", { type: "button", class: "klein licht", onclick: () => toonGastgegevens(b) }, "Gastgegevens") : null,
           h("button", { type: "button", class: "klein licht", onclick: () => boekingFormulier(b, false) }, "Bewerken"),
-          b.status === "bevestigd" ? h("button", { type: "button", class: "klein rood", onclick: () => { if (confirm("Deze boeking annuleren? De periode komt weer vrij op de website." + (f ? `\n\nBij deze boeking hoort factuur ${f.nummer}. Maak daarna bij Facturen een creditfactuur.` : ""))) doe(() => api(`beheer/boeking/${b.id}/status`, "POST", { status: "geannuleerd" })); } }, "Annuleren") : null,
+          b.status === "bevestigd" ? h("button", { type: "button", class: "klein rood", onclick: () => { if (!confirm("Deze boeking annuleren? De periode komt weer vrij op de website." + (f ? `\n\nBij deze boeking hoort factuur ${f.nummer}. Maak daarna bij Facturen een creditfactuur.` : ""))) return;
+            doe(async () => { await api(`beheer/boeking/${b.id}/status`, "POST", { status: "geannuleerd" }); })
+              .then((ok) => { if (ok && b.email && confirm(`De boeking is geannuleerd.\n\nWil je ${b.naam || "de gast"} een annuleringsmail sturen? Je ziet de mail eerst en kunt hem nog aanpassen.`)) openMail(D.boekingen.find((x) => x.id === b.id) || b, "annulering"); }); } }, "Annuleren") : null,
+          b.status === "geannuleerd" && b.email ? h("button", { type: "button", class: "klein" + (b.annulering_gemaild ? " licht" : ""), title: b.annulering_gemaild ? `Gemaild op ${datum(b.annulering_gemaild)}` : "", onclick: () => openMail(b, "annulering") }, b.annulering_gemaild ? "Annuleringsmail (gestuurd)" : "Mail annulering") : null,
           // Verwijderen kan zolang er geen factuur is. Met factuur: annuleren en een creditfactuur maken (de factuur moet bewaard blijven).
           !f ? h("button", { type: "button", class: "klein rood", onclick: () => { if (confirm(b.status === "bevestigd" ? `De boeking van ${b.naam || "deze gast"} (${periode(b)}) definitief verwijderen?\n\nDe periode komt weer vrij op de website. Dit kan niet ongedaan worden gemaakt.` : "Definitief verwijderen?")) doe(() => api("beheer/boeking/" + b.id, "DELETE")); } }, "Verwijderen") : null)));
     };
@@ -1072,7 +1113,6 @@ const VIEWS = {
     const voorbij = D.boekingen.filter((b) => ["bevestigd", "geblokkeerd"].includes(b.status) && b.vertrek < D.vandaag).reverse();
     const vervallen = D.boekingen.filter((b) => ["afgewezen", "geannuleerd"].includes(b.status)).reverse();
     return [
-      betaalSeintjes(),
       h("div", { class: "kopregel" }, h("h1", null, "Boekingen"), h("button", { type: "button", onclick: () => nieuweBoeking() }, "Boeking of blokkade toevoegen")),
       lopend.length ? tabel(lopend) : h("p", { class: "leeg" }, "Er zijn geen komende boekingen of blokkades."),
       voorbij.length ? h("details", null, h("summary", null, `Afgelopen verblijven (${voorbij.length})`),

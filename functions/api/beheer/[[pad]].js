@@ -172,6 +172,7 @@ export const onRequest = veilig(async ({ request, env, params, waitUntil }) => {
       if (b.factuur_gemaild) { zet.push("factuur_gemaild = ?"); w.push(vandaag()); }
       if (b.bedank) { zet.push("bedank_gemaild = ?"); w.push(b.bedank === "overslaan" ? "overgeslagen" : vandaag()); }
       if (b.borg_gemaild) { zet.push("borg_gemaild = ?"); w.push(vandaag()); }
+      if (b.annulering_gemaild) { zet.push("annulering_gemaild = ?"); w.push(vandaag()); }
       if ("borg_terug" in b) { zet.push("borg_terug = ?"); w.push(b.borg_terug ? vandaag() : null); }
       if ("meter_aankomst" in b || "meter_vertrek" in b || "inhoudingen" in b) {
         const meter = (v) => v === "" || v == null ? null : Math.max(0, Math.round(+v * 10) / 10) || 0;
