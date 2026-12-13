@@ -106,3 +106,14 @@ export function kwhInbegrepen(aankomst, vertrek) {
   for (let t = naarTijd(aankomst), eind = naarTijd(vertrek); t < eind; t += DAG) som += kwhPerWeek(naarIso(t)) / 7;
   return Math.round(som);
 }
+
+// Korte periode voor in het onderwerp van een mail: "1 t/m 12 juli 2027" of "1–12 July 2027".
+const MAANDEN_NL = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+const MAANDEN_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export function periodeKort(aankomst, vertrek, taal) {
+  const [j1, m1, d1] = aankomst.split("-").map(Number), [j2, m2, d2] = vertrek.split("-").map(Number);
+  const M = taal === "en" ? MAANDEN_EN : MAANDEN_NL, tot = taal === "en" ? "–" : " t/m ", totLang = taal === "en" ? " – " : " t/m ";
+  if (j1 === j2 && m1 === m2) return `${d1}${tot}${d2} ${M[m2 - 1]} ${j2}`;
+  if (j1 === j2) return `${d1} ${M[m1 - 1]}${totLang}${d2} ${M[m2 - 1]} ${j2}`;
+  return `${d1} ${M[m1 - 1]} ${j1}${totLang}${d2} ${M[m2 - 1]} ${j2}`;
+}

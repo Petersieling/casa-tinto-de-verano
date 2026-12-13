@@ -247,7 +247,7 @@ details.jaar { margin: .6rem 0 0 1rem; } details.jaar > summary { font-weight: 5
 </div>
 
 <script type="module">
-import { huurprijs, nachten, isDatum, SCHOONMAAK, BORG, AANBETALING, RESTANT_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, MAX_PERSONEN, BORG_TERUG_DAGEN } from "../src/prijzen.js";
+import { huurprijs, nachten, isDatum, SCHOONMAAK, BORG, AANBETALING, RESTANT_DAGEN, KWH_PRIJS, kwhInbegrepen, BTW_TARIEF, MAX_PERSONEN, BORG_TERUG_DAGEN, periodeKort } from "../src/prijzen.js";
 import { tekenFactuur } from "../src/factuur.js";
 
 const $ = (s) => document.querySelector(s);
@@ -725,7 +725,7 @@ function mailInhoudEn(b, soort) {
       `Good to know\nThe penthouse is for the guests you have stated. Extra guests, late departure, extra electricity use and any damage are settled with the security deposit. If the costs are higher than the deposit, you pay the difference. Everything is set out in our rental terms, ${voorwaarden}:\n${site}/huurvoorwaarden?lang=en\n\n` +
       `Any questions? Just send us an email. See you soon in Punta Prima!\n\n`
     : `${groet}Thank you for your request for Casa Tinto de Verano from ${datumEn(b.aankomst)} to ${datumEn(b.vertrek)}. Unfortunately we are unable to reserve this period for you.\n\nPerhaps another period suits you? You can see the available dates at ${site}/prijzen?lang=en\n\nWe hope to welcome you in Punta Prima another time.\n\n`;
-  const onderwerp = soort === "bevestig" ? "Booking confirmation Casa Tinto de Verano" : "Your request for Casa Tinto de Verano";
+  const onderwerp = soort === "bevestig" ? `Booking confirmation Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek, "en")}` : "Your request for Casa Tinto de Verano";
   return { onderwerp, tekst };
 }
 // Herinnering voor wat er nog openstaat. Gaat alleen weg als jij op Versturen klikt.
@@ -735,7 +735,7 @@ function herinneringInhoud(b) {
   const tekst = en
     ? `Dear ${b.naam || "guest"},\n\nWe are already looking forward to welcoming you in Punta Prima!\n\nThis is a friendly reminder about the ${alles ? "payment" : "balance"} for your booking. Already on its way? Then please disregard this email.\n\n${f ? factuurBlok(b, f, "herinnering") : ""}\n\nAny questions about the payment? Simply reply to this email.`
     : `Beste ${b.naam || "gast"},\n\nWe kijken er nu al naar uit je te verwelkomen in Punta Prima!\n\nDit is een vriendelijke herinnering aan ${alles ? "de betaling" : "het restant"} van je reservering. Is het al onderweg? Dan kun je deze mail als niet verzonden beschouwen.\n\n${f ? factuurBlok(b, f, "herinnering") : ""}\n\nHeb je een vraag over de betaling? Beantwoord dan gewoon deze mail.`;
-  const onderwerp = en ? `Reminder: ${alles ? "payment" : "balance"} for your stay at Casa Tinto de Verano` : `Herinnering: ${alles ? "betaling" : "restant"} voor je verblijf in Casa Tinto de Verano`;
+  const onderwerp = en ? `Payment reminder · Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek, "en")}` : `Betaalherinnering · Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek)}`;
   return { onderwerp, tekst };
 }
 // ---- Na vertrek: borg afrekenen en bedankmail ----
@@ -809,7 +809,7 @@ function annuleringInhoud(b) {
   const tekst = en
     ? `Dear ${b.naam || "guest"},\n\nWe hereby confirm the cancellation of your booking at Casa Tinto de Verano for the stay from ${D2(b.aankomst)} to ${D2(b.vertrek)}. We received your cancellation on ${D2(D.vandaag)}.\n\nSettlement\n${afrekening}\n\nWe are sorry that your stay will not go ahead. You are always very welcome to make a new booking in Punta Prima.`
     : `Beste ${b.naam || "gast"},\n\nHierbij bevestigen wij de annulering van je reservering bij Casa Tinto de Verano voor het verblijf van ${D2(b.aankomst)} t/m ${D2(b.vertrek)}. Wij hebben je annulering ontvangen op ${D2(D.vandaag)}.\n\nAfrekening\n${afrekening}\n\nWij vinden het jammer dat je verblijf niet doorgaat. Je bent altijd van harte welkom voor een nieuwe reservering in Punta Prima.`;
-  return { onderwerp: en ? "Cancellation confirmed – Casa Tinto de Verano" : "Bevestiging annulering – Casa Tinto de Verano", tekst };
+  return { onderwerp: en ? `Cancellation confirmed · Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek, "en")}` : `Bevestiging annulering · Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek)}`, tekst };
 }
 // Venster om de borg af te rekenen: meterstanden, eventuele inhoudingen, mail aan de gast en terugbetaald.
 function borgVenster(b) {
@@ -869,7 +869,7 @@ function factuurInhoud(b) {
     : `Beste ${b.naam || "gast"},\n\nHierbij ontvang je de factuur voor je verblijf in Casa Tinto de Verano van ${dt(b.aankomst)} tot en met ${dt(b.vertrek)}. ` +
       (twee ? "Je betaalt in twee delen: 30% binnen 7 dagen, en het restant met de borg uiterlijk 8 weken voor aankomst." : "Omdat je aankomst binnen 8 weken is, betaal je het volledige bedrag met de borg in één keer, direct na ontvangst van deze factuur.") +
       `\n\n${f ? factuurBlok(b, f) : ""}\n\nHeb je een vraag over de factuur of de betaling? Beantwoord dan gewoon deze mail.`;
-  const onderwerp = en ? `Invoice ${f ? f.nummer : ""} for your stay at Casa Tinto de Verano` : `Factuur ${f ? f.nummer : ""} voor je verblijf in Casa Tinto de Verano`;
+  const onderwerp = en ? `Invoice ${f ? f.nummer + " " : ""}· Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek, "en")}` : `Factuur ${f ? f.nummer + " " : ""}· Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek)}`;
   return { onderwerp, tekst };
 }
 function mailInhoud(b, soort) {
@@ -902,7 +902,7 @@ function mailInhoud(b, soort) {
       `Goed om te weten\nHet penthouse is voor de personen die je hebt opgegeven. Extra gasten, te laat vertrekken, meerverbruik van stroom en eventuele schade verrekenen we met de borg. Zijn de kosten hoger dan de borg, dan betaal je het verschil. Alles staat in onze huurvoorwaarden, ${voorwaarden}:\n${link}\n\n` +
       `Heb je nog vragen? Mail ons gerust. Tot snel in Punta Prima!\n\n`
     : `${groet}Bedankt voor je aanvraag voor Casa Tinto de Verano van ${datum(b.aankomst, true)} t/m ${datum(b.vertrek, true)}. Helaas kunnen we deze periode niet voor je reserveren.\n\nMisschien past een andere periode? De vrije data bekijk je op https://www.casatintodeverano.com/prijzen\n\nWe hopen je in de toekomst alsnog te mogen verwelkomen in Punta Prima.\n\n`;
-  const onderwerp = soort === "bevestig" ? "Bevestiging reservering Casa Tinto de Verano" : "Je aanvraag voor Casa Tinto de Verano";
+  const onderwerp = soort === "bevestig" ? `Bevestiging reservering Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek)}` : "Je aanvraag voor Casa Tinto de Verano";
   return { onderwerp, tekst };
 }
 function mailLink(b, inhoud) {

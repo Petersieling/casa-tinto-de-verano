@@ -2,6 +2,7 @@
 // Elke bevestigde boeking krijgt een persoonlijke link; de gast vult daar de gegevens in.
 // Niet ingevuld? Dan volgt vanzelf een herinnering. Na de bewaartermijn worden de gegevens gewist.
 import { vandaag, stuurMelding } from "./lib.js";
+import { periodeKort } from "./prijzen.js";
 import { betaalSeintjes } from "./betalingen.js";
 import { maakGastmail } from "./gastmail.js";
 
@@ -143,7 +144,7 @@ export async function dagelijks(env, d) {
     }
 
     const { results } = await d.prepare(
-      "SELECT b.id, b.naam, b.email, b.aankomst, b.taal, r.token, r.aangemaakt, r.herinnerd1, r.herinnerd2 FROM boekingen b JOIN registraties r ON r.boeking_id = b.id " +
+      "SELECT b.id, b.naam, b.email, b.aankomst, b.vertrek, b.taal, r.token, r.aangemaakt, r.herinnerd1, r.herinnerd2 FROM boekingen b JOIN registraties r ON r.boeking_id = b.id " +
       "WHERE b.status = 'bevestigd' AND b.aankomst > ? AND r.ingevuld IS NULL AND b.email != ''"
     ).bind(dag).all();
     for (const b of results) {
@@ -153,7 +154,7 @@ export async function dagelijks(env, d) {
       if (dagen <= HERINNERING_2 && !b.herinnerd2 && !kort && !(b.herinnerd1 && dagenTussen(b.herinnerd1, dag) < 2)) kolom = "herinnerd2";
       else if (dagen <= HERINNERING_1 && dagen > HERINNERING_2 && !b.herinnerd1 && !kort) kolom = "herinnerd1";
       if (!kolom) continue;
-      const onderwerp = b.taal === "en" ? "Reminder: guest details for Casa Tinto de Verano" : "Herinnering: gegevens van de gasten voor Casa Tinto de Verano";
+      const onderwerp = b.taal === "en" ? `Reminder: guest details · Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek, "en")}` : `Herinnering: gegevens van de gasten · Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek)}`;
       if (await verstuur(env, b.email, onderwerp, herinneringTekst(b, b.token, dagen), b.taal)) {
         await d.prepare(`UPDATE registraties SET ${kolom} = ? WHERE boeking_id = ?`).bind(dag, b.id).run();
       }
