@@ -87,6 +87,7 @@ td.bedrag, th.bedrag { text-align: right; white-space: nowrap; }
 .pil.bevestigd { background: var(--gold-soft); } .pil.geblokkeerd { background: var(--grey); }
 .pil.aangevraagd { background: #FBE3CD; } .pil.afgewezen, .pil.geannuleerd { background: #EFE9E0; color: var(--muted); }
 .pil.betaald { background: var(--ok-soft); color: var(--ok); } .pil.open { background: #F6DDD9; color: var(--stop); }
+.pil.aanbetaling { background: #F7E9C8; color: #7A5410; }
 
 /* agenda */
 .maanden { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1.25rem; }
@@ -902,11 +903,18 @@ function openMail(b, soort) {
 // Betaalstatus in de lijst. Klik om te wisselen: niet betaald → aanbetaling ontvangen → alles betaald.
 function betaalPil(b, f) {
   const twee = f && (f.gegevens.termijnen || []).length === 2;
-  const stand = b.betaald ? "betaald" : b.aanbetaling_ontvangen && twee ? "aanbetaling" : "open";
+  // Zonder factuur, of bij een factuur in twee termijnen, kun je de aanbetaling apart aanvinken.
+  const metAanbetaling = !f || twee;
+  const stand = b.betaald ? "betaald" : b.aanbetaling_ontvangen ? "aanbetaling" : "open";
   const tekst = { betaald: "Betaald", aanbetaling: "Aanbetaling ontvangen", open: "Niet betaald" }[stand];
-  const volgende = stand === "open" ? (twee ? { aanbetaling: true } : { betaald: true }) : stand === "aanbetaling" ? { betaald: true } : { betaald: false, aanbetaling: false };
-  return h("button", { type: "button", class: "pil " + (stand === "betaald" ? "betaald" : "open"), style: "border:0;cursor:pointer", title: "Klik om te wisselen",
-    onclick: () => doe(() => api(`beheer/boeking/${b.id}/betaling`, "POST", volgende)) }, tekst);
+  const volgende = stand === "open" ? (metAanbetaling ? { aanbetaling: true } : { betaald: true }) : stand === "aanbetaling" ? { betaald: true } : { betaald: false, aanbetaling: false };
+  // Wat er nog openstaat, volgens de factuur.
+  const t = f ? f.gegevens.termijnen || [] : [];
+  const nogOpen = stand === "aanbetaling" && t.length === 2 ? t[1].bedrag : stand === "open" && f ? f.totaal : null;
+  return h("div", null,
+    h("button", { type: "button", class: "pil " + stand, style: "border:0;cursor:pointer", title: "Klik om te wisselen: niet betaald → aanbetaling ontvangen → betaald",
+      onclick: () => doe(() => api(`beheer/boeking/${b.id}/betaling`, "POST", volgende)) }, tekst),
+    nogOpen != null ? h("div", { class: "klein-tekst" }, (stand === "aanbetaling" ? "Nog te betalen: " : "Te betalen: ") + euro(nogOpen)) : null);
 }
 // Seintjes over betalingen, bovenaan het beheer. De gast krijgt alleen een herinnering als jij op de knop drukt.
 function betaalSeintjes() {
@@ -1092,11 +1100,12 @@ const VIEWS = {
       h("div", { class: "kopregel" }, h("h1", null, "Facturen"), h("button", { type: "button", onclick: kiesBoekingVoorFactuur }, "Factuur aanmaken")),
       h("p", { class: "uitleg" }, "Een factuur hoort altijd bij een bevestigde boeking: maak hem hier met Factuur aanmaken, of bij Boekingen. Een gemaakte factuur verandert niet meer. Klopt er iets niet, verwijder hem dan als het de laatst gemaakte is, of maak een creditfactuur en daarna een nieuwe factuur vanuit de boeking."),
       D.facturen.length ? h("div", { class: "tabel" }, h("table", null,
-        h("thead", null, h("tr", null, ["Nummer", "Datum", "Klant", "Totaal", ""].map((t, i) => h("th", { class: i === 3 ? "bedrag" : "" }, t)))),
+        h("thead", null, h("tr", null, ["Nummer", "Datum", "Klant", "Totaal", "Betaling", ""].map((t, i) => h("th", { class: i === 3 ? "bedrag" : "" }, t)))),
         h("tbody", null, D.facturen.map((f, i) => h("tr", null,
           h("td", null, f.nummer, f.gegevens.soort === "credit" ? h("div", { class: "klein-tekst" }, "Creditfactuur bij " + f.gegevens.credit_van) : null,
             f.gegevens.gecrediteerd ? h("div", { class: "klein-tekst" }, "Gecrediteerd met " + f.gegevens.gecrediteerd) : null),
           h("td", null, datum(f.datum)), h("td", null, f.gegevens.klant?.naam || ""), h("td", { class: "bedrag" }, euro(f.totaal)),
+          h("td", null, (() => { const bo = f.gegevens.soort !== "credit" && !f.gegevens.gecrediteerd && D.boekingen.find((x) => x.id === f.boeking_id && x.status === "bevestigd"); return bo ? betaalPil(bo, f) : ""; })()),
           h("td", null, h("div", { class: "acties" },
             h("button", { type: "button", class: "klein", onclick: () => toonFactuur(f) }, "Bekijken of afdrukken"),
             f.gegevens.soort !== "credit" && !f.gegevens.gecrediteerd ? h("button", { type: "button", class: "klein licht", onclick: () => {
