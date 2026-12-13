@@ -29,6 +29,15 @@ const HANDTEKENING_HTML = (en) => `
 // Een alinea die begint met "Je factuur 2026-001" (of "Your invoice", "Restant factuur", "Balance invoice")
 // wordt een net vak met de bedragen, het IBAN en een knop naar de factuur.
 const FACTUURKOP = /^(Je factuur|Your invoice|Restant factuur|Balance invoice) \S+$/;
+// Knop die overal rond is: in Outlook op de computer (dat geen ronde hoeken kent) via een VML-vorm, elders via gewone opmaak.
+const knopHtml = (url, label, marge = "margin:-4px 0 20px;") => {
+  const u = esc(url), l = esc(label), breed = Math.round(label.length * 8.6 + 56);
+  return `<!--[if mso]><table role="presentation" cellpadding="0" cellspacing="0" style="${marge}"><tr><td>` +
+    `<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${u}" style="height:42px;v-text-anchor:middle;width:${breed}px;" arcsize="50%" stroke="f" fillcolor="#3A2315">` +
+    `<w:anchorlock/><center style="color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:15px;">${l}</center></v:roundrect></td></tr></table><![endif]-->` +
+    `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0" style="${marge}"><tr><td style="background:#3A2315;border-radius:24px;mso-padding-alt:0;">` +
+    `<a href="${u}" style="display:inline-block;padding:11px 26px;border-radius:24px;background:#3A2315;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;color:#FFFFFF;text-decoration:none;">${l}</a></td></tr></table><!--<![endif]-->`;
+};
 const KNOP = /^(Bekijk je factuur|View your invoice):\s*(https?:\/\/\S+)$/;
 function factuurVak(regels) {
   const S = "font-family:Arial,Helvetica,sans-serif;";
@@ -37,7 +46,7 @@ function factuurVak(regels) {
   const rijen = [], noten = [];
   for (const r of regels) {
     const k = r.match(KNOP);
-    if (k) { knop = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:16px;"><tr><td style="background:#3A2315;border-radius:24px;"><a href="${esc(k[2])}" style="display:inline-block;padding:11px 26px;${S}font-size:15px;color:#FFFFFF;text-decoration:none;">${esc(k[1])}</a></td></tr></table>`; continue; }
+    if (k) { knop = knopHtml(k[2], k[1], "margin-top:16px;"); continue; }
     const i = r.lastIndexOf(": ");
     if (i < 1) { noten.push(esc(r)); continue; }
     let label = r.slice(0, i), waarde = r.slice(i + 2);
@@ -55,7 +64,6 @@ function factuurVak(regels) {
 
 const VOORWAARDEN = /^https:\/\/www\.casatintodeverano\.com\/huurvoorwaarden(\?lang=(nl|en))?$/;
 const GASTLINK = /^https:\/\/www\.casatintodeverano\.com\/gasten\?t=[0-9a-f]{48}(&lang=(nl|en))?$/;
-const knopHtml = (url, label) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:-4px 0 20px;"><tr><td style="background:#3A2315;border-radius:24px;"><a href="${esc(url)}" style="display:inline-block;padding:11px 26px;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#FFFFFF;text-decoration:none;">${esc(label)}</a></td></tr></table>`;
 export function maakGastmail(tekst, taal) {
   const en = taal === "en";
   // Een korte eerste regel zonder punt, met tekst eronder, is een kopje en wordt vet.
@@ -75,7 +83,7 @@ export function maakGastmail(tekst, taal) {
     if (vUrl) romp = romp.replace(/huurvoorwaarden|rental terms/, (w) => `<a href="${esc(vUrl)}" style="color:#8A6016;">${w}</a>`);
     return `<p style="margin:0 0 16px;">${kop ? `<strong style="font-family:Georgia,'Times New Roman',serif;font-size:16px;color:#8A6016;">${esc(kop)}</strong><br>` : ""}${romp}</p>${gastKnop}`;
   }).join("\n");
-  const html = `<!doctype html><html lang="${en ? "en" : "nl"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+  const html = `<!doctype html><html lang="${en ? "en" : "nl"}" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#ffffff;">
 <div style="max-width:600px;padding:20px 16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#3A2315;">
 ${alineas}
