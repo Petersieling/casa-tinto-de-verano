@@ -17,6 +17,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS registraties (boeking_id INTEGER PRIMARY KEY, token TEXT UNIQUE NOT NULL, gegevens TEXT, ingevuld TEXT, herinnerd1 TEXT, herinnerd2 TEXT, aangemaakt TEXT)`,
   `CREATE TABLE IF NOT EXISTS gastenboek (id INTEGER PRIMARY KEY AUTOINCREMENT, naam TEXT NOT NULL, verblijf TEXT, bericht TEXT NOT NULL, sterren INTEGER, zichtbaar INTEGER DEFAULT 0, aangemaakt TEXT)`
 ];
+export const BTW_VRIJ_NL = "Verhuur vrijgesteld van IVA op grond van artikel 20.Uno.23º Ley 37/1992 del IVA.";
+export const BTW_VRIJ_EN = "Rental exempt from IVA under article 20.Uno.23º of Spanish VAT Law 37/1992.";
 let schemaKlaar = false;
 export async function db(env) {
   if (!env.DB) throw new Melding("De database is nog niet gekoppeld.", 503);
@@ -31,6 +33,11 @@ export async function db(env) {
         if (!aanwezig.has(kolom)) await env.DB.prepare(`ALTER TABLE ${tabel} ADD COLUMN ${kolom} ${soort}`).run();
       }
     }
+    // Btw-regel zonder IVA: de oude standaardtekst krijgt het wetsartikel erbij. Een eigen tekst blijft staan.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE instellingen SET waarde = ? WHERE sleutel = 'btw_regel' AND (waarde IS NULL OR trim(waarde) IN ('', 'Verhuur vrijgesteld van IVA.'))").bind(BTW_VRIJ_NL),
+      env.DB.prepare("UPDATE instellingen SET waarde = ? WHERE sleutel = 'btw_regel_en' AND (waarde IS NULL OR trim(waarde) IN ('', 'Rental exempt from IVA (Spanish VAT).'))").bind(BTW_VRIJ_EN)
+    ]);
     schemaKlaar = true;
   }
   return env.DB;
