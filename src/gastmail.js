@@ -39,6 +39,31 @@ const knopHtml = (url, label, marge = "margin:-4px 0 20px;") => {
     `<a href="${u}" style="display:inline-block;padding:11px 26px;border-radius:24px;background:#3A2315;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;color:#FFFFFF;text-decoration:none;">${l}</a></td></tr></table><!--<![endif]-->`;
 };
 const KNOP = /^(Bekijk je factuur|View your invoice):\s*(https?:\/\/\S+)$/;
+// "Kosten en betalen": een net vak met de bedragen onder elkaar, het totaal vet,
+// en daaronder apart (en rustiger) de borg en de stroom, die niet bij het totaal horen.
+const KOSTENKOP = /^(Kosten en betalen|Costs and payment)$/;
+const APART = /^(Borg|Stroom|Security deposit|Electricity):/;
+function kostenVak(regels, en) {
+  const S = "font-family:Arial,Helvetica,sans-serif;";
+  const titel = regels.shift();
+  const rij = (label, waarde, stijl) => `<tr><td style="${S}padding:6px 0;font-size:14px;${stijl}">${label}</td><td align="right" style="${S}padding:6px 0;font-size:14px;white-space:nowrap;${stijl}">${waarde}</td></tr>`;
+  const boven = [], apart = [], rest = [];
+  for (const r of regels) {
+    const i = r.indexOf(": ");
+    if (i < 1) { rest.push(r); continue; }
+    const label = r.slice(0, i), waarde = r.slice(i + 2);
+    if (APART.test(r)) {
+      const sub = /^(Borg|Security deposit)/.test(label) ? `<br><span style="font-size:12px;color:#9A8670;">${en ? "refunded after departure" : "terug na vertrek"}</span>` : "";
+      apart.push(rij(esc(label) + sub, esc(waarde), "color:#7B6552;"));
+    } else if (/^(Totaal|Total)$/.test(label)) boven.push(rij(`<b>${esc(label)}</b>`, `<b>${esc(waarde)}</b>`, "color:#3A2315;border-top:1px solid #C9AE86;padding-top:9px;"));
+    else boven.push(rij(esc(label), esc(waarde), "color:#3A2315;"));
+  }
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 16px;background:#F8F2E8;border:1px solid #E3D2B8;border-radius:8px;"><tr><td style="padding:16px 20px;">
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:17px;color:#8A6016;padding-bottom:6px;">${esc(titel)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${boven.join("")}</table>
+${apart.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px;border-top:1px dashed #E3D2B8;">${apart.join("")}</table>` : ""}
+</td></tr></table>${rest.length ? `<p style="margin:0 0 16px;">${linkjes(esc(rest.join("\n"))).replace(/\n/g, "<br>")}</p>` : ""}`;
+}
 function factuurVak(regels) {
   const S = "font-family:Arial,Helvetica,sans-serif;";
   const titel = regels.shift();
@@ -70,6 +95,7 @@ export function maakGastmail(tekst, taal) {
   const alineas = tekst.trim().split(/\n\s*\n/).map((a) => {
     const regels = a.trim().split("\n");
     if (FACTUURKOP.test(regels[0])) return factuurVak(regels);
+    if (KOSTENKOP.test(regels[0]) && regels.length > 2) return kostenVak(regels, en);
     const kop = regels.length > 1 && regels[0].length <= 40 && !/[.,:;!?]$/.test(regels[0]) ? regels.shift() : null;
     // Een regel met alleen de persoonlijke link voor de gastgegevens wordt een knop.
     const gl = regels.findIndex((r) => GASTLINK.test(r.trim()));

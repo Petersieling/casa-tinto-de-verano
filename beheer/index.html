@@ -638,13 +638,16 @@ function klantFormulier(k) {
 
 // ---- Mail aan de gast ----
 // Alinea over de gastgegevens voor de Spaanse registratie, met de persoonlijke link.
+// Meerdere namen ("Jos en Maria", "Jos & Maria", "Familie Jansen"): de Nederlandse mail spreekt aan met "jullie".
+const isMeervoud = (b) => /\s(en|&|\+)\s|^\s*(familie|fam\.?)\s/i.test(b.naam || "");
 function gegevensAlinea(b) {
   const r = (D.registraties || {})[b.id];
   if (!r || r.ingevuld) return "";
   const uiterlijk = new Date(b.aankomst + "T12:00:00"); uiterlijk.setDate(uiterlijk.getDate() - 7);
   const iso = uiterlijk.toISOString().slice(0, 10), op = iso > D.vandaag;
   if (b.taal === "en") return `Guest details\nSpanish law asks us to pass on the details of all guests. Please fill them in ${op ? `by ${datumEn(iso)}` : "as soon as possible"} via your personal link:\n${r.link}\n\n`;
-  return `Gegevens van de gasten\nDe Spaanse wet vraagt ons de gegevens van alle gasten door te geven. Vul ze ${op ? `uiterlijk ${datum(iso, true)}` : "zo snel mogelijk"} in via je persoonlijke link:\n${r.link}\n\n`;
+  const mv = isMeervoud(b);
+  return `Gegevens van de gasten\nDe Spaanse wet vraagt ons de gegevens van alle gasten door te geven. ${mv ? "Vullen jullie" : "Vul"} ze ${op ? `uiterlijk ${datum(iso, true)}` : "zo snel mogelijk"} in via ${mv ? "jullie" : "je"} persoonlijke link:\n${r.link}\n\n`;
 }
 
 // Gastgegevens bekijken, om over te nemen in SES.Hospedajes.
@@ -885,30 +888,38 @@ function mailInhoud(b, soort) {
   if (soort === "borg") return borgInhoud(b);
   if (b.taal === "en") return mailInhoudEn(b, soort);
   const groet = `Beste ${b.naam || "gast"},\n\n`;
+  // Bij meerdere namen ("Jos en Maria") spreken we aan met "jullie".
+  const mv = isMeervoud(b), J = (enk, meer) => (mv ? meer : enk);
   // Betaaltermijnen zoals in de huurvoorwaarden: aanbetaling binnen 7 dagen, restant en borg uiterlijk 8 weken voor aankomst.
   const aanbetaling = Math.round(totaal(b) * AANBETALING);
   const uiterlijk = new Date(b.aankomst + "T12:00:00"); uiterlijk.setDate(uiterlijk.getDate() - RESTANT_DAGEN);
   const uiterlijkIso = uiterlijk.toISOString().slice(0, 10);
   const betalen = uiterlijkIso <= D.vandaag
-    ? `Je ontvangt binnenkort de factuur. Omdat je aankomst binnen 8 weken is, betaal je het volledige bedrag en de borg direct na ontvangst.`
-    : `Je ontvangt binnenkort de factuur. De aanbetaling van ${euro(aanbetaling)} betaal je binnen 7 dagen, het restant en de borg uiterlijk ${datum(uiterlijkIso, true)}.`;
+    ? J(`Je ontvangt binnenkort de factuur. Omdat je aankomst binnen 8 weken is, betaal je het volledige bedrag en de borg direct na ontvangst.`,
+        `Jullie ontvangen binnenkort de factuur. Omdat jullie aankomst binnen 8 weken is, betalen jullie het volledige bedrag en de borg direct na ontvangst.`)
+    : J(`Je ontvangt binnenkort de factuur. De aanbetaling van ${euro(aanbetaling)} betaal je binnen 7 dagen, het restant en de borg uiterlijk ${datum(uiterlijkIso, true)}.`,
+        `Jullie ontvangen binnenkort de factuur. De aanbetaling van ${euro(aanbetaling)} betalen jullie binnen 7 dagen, het restant en de borg uiterlijk ${datum(uiterlijkIso, true)}.`);
   // Via de website heeft de gast het vakje voor de huurvoorwaarden aangevinkt; bij een zelf ingevoerde boeking niet.
   const link = "https://www.casatintodeverano.com/huurvoorwaarden?lang=nl";
+  const wat = uiterlijkIso <= D.vandaag ? "de factuur" : "de aanbetaling";
   const voorwaarden = b.bron === "site"
-    ? "waarmee je bij je aanvraag akkoord bent gegaan"
-    : `waarmee je akkoord gaat als je ${uiterlijkIso <= D.vandaag ? "de factuur" : "de aanbetaling"} betaalt`;
+    ? J("waarmee je bij je aanvraag akkoord bent gegaan", "waarmee jullie bij jullie aanvraag akkoord zijn gegaan")
+    : J(`waarmee je akkoord gaat als je ${wat} betaalt`, `waarmee jullie akkoord gaan als jullie ${wat} betalen`);
   const f = factuurBij(b);
-  const betalenNl = f ? "De factuur ontvang je in een aparte mail." : betalen;
+  const betalenNl = f ? J("De factuur ontvang je in een aparte mail.", "De factuur ontvangen jullie in een aparte mail.") : betalen;
   const tekst = soort === "bevestig"
-    ? `${groet}Wat leuk dat je komt! Je reservering voor Penthouse Casa Tinto de Verano is bevestigd. We kijken ernaar uit je te verwelkomen in Punta Prima.\n\n` +
-      `Je verblijf\nAankomst: ${datum(b.aankomst, true)}, vanaf 15:00\nVertrek: ${datum(b.vertrek, true)}, voor 10:00\nGezelschap: ${gezelschap(b)}\n\n` +
-      `Aankomst en vertrek\nUiterlijk 24 uur voor je aankomst neemt onze contactpersoon in Punta Prima contact met je op om een tijd af te spreken. Die ontvangt je persoonlijk, geeft je de sleutel en is tijdens je verblijf je aanspreekpunt. De tijden van 15:00 en 10:00 staan vast. Kom je heel laat aan of vertrek je heel vroeg, laat het ons dan weten, dan zoeken we samen een oplossing.\n\n` +
+    ? `${groet}${J("Wat leuk dat je komt! Je reservering", "Wat leuk dat jullie komen! Jullie reservering")} voor Penthouse Casa Tinto de Verano is bevestigd. We kijken ernaar uit ${J("je", "jullie")} te verwelkomen in Punta Prima.\n\n` +
+      `${J("Je verblijf", "Jullie verblijf")}\nAankomst: ${datum(b.aankomst, true)}, vanaf 15:00\nVertrek: ${datum(b.vertrek, true)}, voor 10:00\nGezelschap: ${gezelschap(b)}\n\n` +
+      `Aankomst en vertrek\n` + J(
+        `Uiterlijk 24 uur voor je aankomst neemt onze contactpersoon in Punta Prima contact met je op om een tijd af te spreken. Die ontvangt je persoonlijk, geeft je de sleutel en is tijdens je verblijf je aanspreekpunt. De tijden van 15:00 en 10:00 staan vast. Kom je heel laat aan of vertrek je heel vroeg, laat het ons dan weten, dan zoeken we samen een oplossing.`,
+        `Uiterlijk 24 uur voor jullie aankomst neemt onze contactpersoon in Punta Prima contact met jullie op om een tijd af te spreken. Die ontvangt jullie persoonlijk, geeft jullie de sleutel en is tijdens jullie verblijf jullie aanspreekpunt. De tijden van 15:00 en 10:00 staan vast. Komen jullie heel laat aan of vertrekken jullie heel vroeg, laat het ons dan weten, dan zoeken we samen een oplossing.`) + `\n\n` +
       `${gegevensAlinea(b)}Kosten en betalen\nHuur: ${euro(b.huur)}${kortingTekst(b, false)}\nEindschoonmaak: ${euro(b.schoonmaak)}${b.hond ? `\nToeslag hond: ${hondToeslag(b) ? euro(hondToeslag(b)) : "kosteloos"}` : ""}\nTotaal: ${euro(totaal(b))}\nBorg: ${euro(b.borg)}\nStroom: ${kwhInbegrepen(b.aankomst, b.vertrek)} kWh inbegrepen\n\n${betalenNl}\n\n` +
-      (b.hond ? `Je hond\nJe hond is in overleg van harte welkom. Wel vragen we je de hond niet op de bank of op de bedden te laten en hem niet alleen achter te laten in het penthouse. Extra schoonmaak of schade door de hond verrekenen we met de borg.\n\n` : "") +
-      `Goed om te weten\nHet penthouse is voor de personen die je hebt opgegeven. Extra gasten, te laat vertrekken, meerverbruik van stroom en eventuele schade verrekenen we met de borg. Zijn de kosten hoger dan de borg, dan betaal je het verschil. Alles staat in onze huurvoorwaarden, ${voorwaarden}:\n${link}\n\n` +
-      `Heb je nog vragen? Mail ons gerust. Tot snel in Punta Prima!\n\n`
-    : `${groet}Bedankt voor je aanvraag voor Casa Tinto de Verano van ${datum(b.aankomst, true)} t/m ${datum(b.vertrek, true)}. Helaas kunnen we deze periode niet voor je reserveren.\n\nMisschien past een andere periode? De vrije data bekijk je op https://www.casatintodeverano.com/prijzen\n\nWe hopen je in de toekomst alsnog te mogen verwelkomen in Punta Prima.\n\n`;
-  const onderwerp = soort === "bevestig" ? `Bevestiging reservering Penthouse Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek)}` : "Je aanvraag voor Casa Tinto de Verano";
+      (b.hond ? J(`Je hond\nJe hond is in overleg van harte welkom. Wel vragen we je de hond niet op de bank of op de bedden te laten en hem niet alleen achter te laten in het penthouse. Extra schoonmaak of schade door de hond verrekenen we met de borg.\n\n`,
+                  `Jullie hond\nJullie hond is in overleg van harte welkom. Wel vragen we jullie de hond niet op de bank of op de bedden te laten en hem niet alleen achter te laten in het penthouse. Extra schoonmaak of schade door de hond verrekenen we met de borg.\n\n`) : "") +
+      `Goed om te weten\nHet penthouse is voor de personen die ${J("je hebt", "jullie hebben")} opgegeven. Extra gasten, te laat vertrekken, meerverbruik van stroom en eventuele schade verrekenen we met de borg. Zijn de kosten hoger dan de borg, dan ${J("betaal je", "betalen jullie")} het verschil. Alles staat in onze huurvoorwaarden, ${voorwaarden}:\n${link}\n\n` +
+      `${J("Heb je", "Hebben jullie")} nog vragen? Mail ons gerust. Tot snel in Punta Prima!\n\n`
+    : `${groet}Bedankt voor ${J("je", "jullie")} aanvraag voor Casa Tinto de Verano van ${datum(b.aankomst, true)} t/m ${datum(b.vertrek, true)}. Helaas kunnen we deze periode niet voor ${J("je", "jullie")} reserveren.\n\nMisschien past een andere periode? De vrije data ${J("bekijk je", "bekijken jullie")} op https://www.casatintodeverano.com/prijzen\n\nWe hopen ${J("je", "jullie")} in de toekomst alsnog te mogen verwelkomen in Punta Prima.\n\n`;
+  const onderwerp = soort === "bevestig" ? `Bevestiging reservering Penthouse Casa Tinto de Verano · ${periodeKort(b.aankomst, b.vertrek)}` : `${J("Je", "Jullie")} aanvraag voor Casa Tinto de Verano`;
   return { onderwerp, tekst };
 }
 function mailLink(b, inhoud) {
